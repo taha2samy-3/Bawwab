@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}#root{display:inline-block}</style>
+<script src="./vendor/node_modules/@excalidraw/utils/dist/excalidraw-utils.min.js"></script></head>
+<body><div id="root"></div>
+<script>
+// Offline variant of render_template.html (no esm.sh): uses the vendored @excalidraw/utils UMD bundle.
+window.renderDiagram = async function (data) {
+  try {
+    const svg = await ExcalidrawUtils.exportToSvg({
+      elements: data.elements || [],
+      appState: { ...(data.appState || {}), viewBackgroundColor: "#ffffff", exportBackground: true, exportWithDarkMode: false },
+      files: data.files || {},
+    });
+    const root = document.getElementById("root"); root.innerHTML = ""; root.appendChild(svg);
+    window.__renderComplete = true; return { success: true };
+  } catch (e) { window.__renderComplete = true; return { success: false, error: String(e && e.stack || e) }; }
+};
+window.__moduleReady = true;
+</script></body></html>

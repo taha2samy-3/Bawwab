@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/cpol-format", "crates/cpol-ossl-sys", "crates/cpol-provider", "crates/cpolc", "crates/cpol-auditd"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "UNLICENSED"
+
+[workspace.dependencies]
+zerocopy = { version = "0.8", features = ["derive"] }
+libc = "0.2"
+cpol-format = { path = "crates/cpol-format" }
+cpol-ossl-sys = { path = "crates/cpol-ossl-sys" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+panic = "unwind"          # ADR-0013: catch_unwind at every FFI boundary
+lto = "fat"
+codegen-units = 1
+overflow-checks = true
+debug = "line-tables-only"

@@ -1,0 +1,39 @@
+# fmt, clippy, unit tests, release-artifact check, and the container matrix (ADR-0021).
+name: ci
+on: [push, pull_request]
+env:
+  CARGO_TERM_COLOR: always
+  CPOL_TRUST_ANCHORS: ${{ github.workspace }}/tests/keys/TEST-ONLY-anchors.hex
+jobs:
+  lint-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --features cpol-provider/dev -- -D warnings
+      - run: cargo test --workspace --features cpol-provider/dev
+  release-artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config binutils
+      # A real release embeds the production anchor; the job proves that a build without
+      # dev features and without the TEST anchor passes the check (and that the check
+      # catches the TEST anchor).
+      - run: |
+          CPOL_TRUST_ANCHORS= cargo build --release -p cpol-provider
+          tools/check-release-so.sh target/release/libcpol_provider.so
+          cargo build --release -p cpol-provider --target-dir target/withtest
+          ! tools/check-release-so.sh target/withtest/release/libcpol_provider.so
+  containers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: { line: ["3.6", "4.0", "el10"] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: CONTAINER_RT=docker tests/containers/run.sh ${{ matrix.line }}
