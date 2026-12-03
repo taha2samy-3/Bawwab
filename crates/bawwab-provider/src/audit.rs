@@ -1,20 +1,20 @@
 //! Audit events (docs/architecture/audit-telemetry.md, ADR-0010).
 //!
-//! * One JSON object per event, sent as a single datagram to `/run/cpol/audit.sock`
-//!   (`cpol-auditd`). The socket is non-blocking: if nobody listens or the queue is
+//! * One JSON object per event, sent as a single datagram to `/run/bawwab/audit.sock`
+//!   (`bawwab-auditd`). The socket is non-blocking: if nobody listens or the queue is
 //!   full the event is dropped and counted — crypto never waits for telemetry.
 //! * Dedup: identical (kind, op, alg, decision, violation) events are suppressed for
 //!   `audit.dedup_window_sec`; at most `audit.max_events_per_min` per process minute.
 //! * Dev builds (`debug-audit-stderr`) also print every emitted event to stderr.
 
-use cpol_format::{Payload, Verdict, Violation};
+use bawwab_format::{Payload, Verdict, Violation};
 use std::collections::HashMap;
 use std::os::unix::net::UnixDatagram;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub(crate) const SOCKET_PATH: &str = "/run/cpol/audit.sock";
+pub(crate) const SOCKET_PATH: &str = "/run/bawwab/audit.sock";
 
 pub(crate) static EMITTED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static DROPPED: AtomicU64 = AtomicU64::new(0);
@@ -37,7 +37,7 @@ fn now() -> u64 {
 
 fn socket_path() -> String {
     #[cfg(feature = "test-policy-path")]
-    if let Ok(p) = std::env::var("CPOL_TEST_AUDIT_SOCKET") {
+    if let Ok(p) = std::env::var("BAWWAB_TEST_AUDIT_SOCKET") {
         return p;
     }
     SOCKET_PATH.to_owned()
@@ -144,7 +144,7 @@ pub(crate) fn event(
     json.push('}');
 
     #[cfg(feature = "debug-audit-stderr")]
-    eprintln!("cpol-audit: {json}");
+    eprintln!("bawwab-audit: {json}");
 
     if sink.sock.is_none() {
         sink.sock = UnixDatagram::unbound()
@@ -176,7 +176,7 @@ pub(crate) fn init_failed(msg: &str) {
     DROPPED.fetch_add(1, Ordering::Relaxed);
     #[cfg(feature = "debug-audit-stderr")]
     eprintln!(
-        "cpol-audit: {{\"v\":1,\"kind\":\"init_failed\",\"pid\":{},\"reason\":\"{}\"}}",
+        "bawwab-audit: {{\"v\":1,\"kind\":\"init_failed\",\"pid\":{},\"reason\":\"{}\"}}",
         std::process::id(),
         esc(msg)
     );
@@ -187,20 +187,20 @@ pub(crate) fn init_failed(msg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpol_format::builder::PolicyBuilder;
-    use cpol_format::{AlgMode, Backend, ViolationKind};
+    use bawwab_format::builder::PolicyBuilder;
+    use bawwab_format::{AlgMode, Backend, ViolationKind};
 
     #[test]
     #[cfg(feature = "test-policy-path")]
     fn datagram_dedup_and_rate_limit() {
-        let dir = std::env::temp_dir().join(format!("cpol-audit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bawwab-audit-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("a.sock");
         let _ = std::fs::remove_file(&path);
         let rx = UnixDatagram::bind(&path).unwrap();
         rx.set_nonblocking(true).unwrap();
         // SAFETY: single-threaded test sets the override before the first event.
-        unsafe { std::env::set_var("CPOL_TEST_AUDIT_SOCKET", &path) };
+        unsafe { std::env::set_var("BAWWAB_TEST_AUDIT_SOCKET", &path) };
         let p = *PolicyBuilder::new("t", 3, Backend::Default)
             .unwrap()
             .default_action(AlgMode::Allow)

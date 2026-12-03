@@ -17,9 +17,9 @@ controls:
     rules: ["crypto.rsa.keygen.min_bits", "tls.tls13_ciphersuites"]
 ```
 
-`cpolc validate --strict` fails if a profile rule has no `control:` reference or the
+`bawwabctl validate --strict` fails if a profile rule has no `control:` reference or the
 referenced control file has no `verified_by`. Audit events are joined to control IDs by
-`cpol-auditd`, which is what makes the telemetry usable as audit evidence.
+`bawwab-auditd`, which is what makes the telemetry usable as audit evidence.
 
 ## 2. Status of the regulatory claims in the input documents
 

@@ -6,9 +6,9 @@ re-planning, not pushing on.
 ## Phase 0 — PoC / risk burn-down (weeks 1–3)
 
 Goal: prove the risky mechanics on **EL10 / OpenSSL 3.5** (ADR-0012). Throwaway code is fine
-except `cpol-format`, which starts for real.
+except `bawwab-format`, which starts for real.
 
-- [ ] Workspace skeleton, `cpol-ossl-sys` bindgen, provider exporting only `OSSL_provider_init`.
+- [ ] Workspace skeleton, `bawwab-ossl-sys` bindgen, provider exporting only `OSSL_provider_init`.
 - [ ] Inner libctx via `new_from_dispatch` + `default` backend; pass-through of DIGEST,
       CIPHER, MAC, KDF, RAND, KEYMGMT, SIGNATURE, KEYEXCH + TLS-GROUP/TLS-SIGALG capabilities.
 - [ ] Same with **`fips` backend** (risk R1).
@@ -45,7 +45,7 @@ with zero manual steps; Java + sshd configs verified by connecting with test cli
 
 - [ ] All operations per [provider.md](provider.md) §4–5, incl. KEM / ML-DSA on 3.5.
 - [ ] Signed policy loading, fail-closed paths, expiry.
-- [ ] Audit dedup + socket; `cpol-auditd` with journald JSON + Prometheus.
+- [ ] Audit dedup + socket; `bawwab-auditd` with journald JSON + Prometheus.
 - [ ] Compatibility matrix: openssl, curl, nginx, haproxy, sshd, python, libpq/postgresql,
       php-openssl, node (system OpenSSL builds only).
 - [ ] Tier-2 targets (Ubuntu 24.04 / RHEL 9, OpenSSL 3.0) with reduced feature set.
@@ -58,9 +58,9 @@ with zero manual steps; Java + sshd configs verified by connecting with test cli
 - [ ] Continuous fuzzing (loader, param inspection, audit decoder).
 - [ ] Fork/thread stress: nginx reload loops, prefork apache, sshd under load.
 - [ ] Tamper tests: missing/forged/expired/rolled-back policy, symlink, `0666` perms → all fail closed.
-- [ ] RPM + DEB packaging, systemd unit for `cpol-auditd`, Ansible role.
+- [ ] RPM + DEB packaging, systemd unit for `bawwab-auditd`, Ansible role.
 - [ ] Audit evidence pack: control mapping, fuzz/coverage reports, SBOM, FIPS boundary statement.
 - [ ] Per-rule promotion `audit → enforce` driven by audit data (runbook).
 
-**Gate 3:** external security review of `cpol-provider` + `cpol-format`; pilot host group in
+**Gate 3:** external security review of `bawwab-provider` + `bawwab-format`; pilot host group in
 `HYBRID` mode (enforce keygen/sign, audit verify) for two weeks without incident.

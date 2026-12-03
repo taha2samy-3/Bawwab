@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Phase 1 end to end on a real EL system configuration (root, disposable container only):
-# `cpolc apply` → the *system* openssl uses cpol; crypto-policies `CPOL.pmod` drives libssl
+# `bawwabctl apply` → the *system* openssl uses bawwab; crypto-policies `BAWWAB.pmod` drives libssl
 # (R18: classic TLS sigalgs); epochs only go up; rollback; a policy that fails the smoke
 # test is never installed; a broken installed policy means no crypto (fail closed).
 #   tests/poc/apply.sh            (refuses to run outside a container)
@@ -13,20 +13,20 @@ fi
 command -v update-crypto-policies >/dev/null || { echo "SKIP  no crypto-policies"; exit 0; }
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 TARGET=${CARGO_TARGET_DIR:-$ROOT/target}
-export CPOL_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
+export BAWWAB_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
 # Release-like provider: real policy path, signed policies only, no test hooks.
-CARGO_TARGET_DIR="$TARGET/release-like" cargo build -q --manifest-path "$ROOT/Cargo.toml" -p cpol-provider || exit 1
-cargo build -q --manifest-path "$ROOT/Cargo.toml" -p cpolc || exit 1
-install -m 0755 "$TARGET/release-like/debug/libcpol_provider.so" /usr/lib64/ossl-modules/cpol.so
-CPOLC="$TARGET/debug/cpolc"; KEY="$ROOT/tests/keys/TEST-ONLY-policy-signing.pem"
+CARGO_TARGET_DIR="$TARGET/release-like" cargo build -q --manifest-path "$ROOT/Cargo.toml" -p bawwab-provider || exit 1
+cargo build -q --manifest-path "$ROOT/Cargo.toml" -p bawwabctl || exit 1
+install -m 0755 "$TARGET/release-like/debug/libbawwab_provider.so" /usr/lib64/ossl-modules/bawwab.so
+BAWWABCTL="$TARGET/debug/bawwabctl"; KEY="$ROOT/tests/keys/TEST-ONLY-policy-signing.pem"
 unset OPENSSL_CONF
 
 P1="$ROOT/profiles/nca-ncs-moderate.draft.yaml"
 sed 's/^epoch: 1$/epoch: 2/' "$P1" > "$WORK/e2.yaml"
 sed 's/^epoch: 1$/epoch: 3/' "$P1" > "$WORK/e3.yaml"
-"$CPOLC" build "$P1"           --out "$WORK/e1.bin" --sign-key "$KEY" 2>/dev/null
-"$CPOLC" build "$WORK/e2.yaml" --out "$WORK/e2.bin" --sign-key "$KEY" 2>/dev/null
-"$CPOLC" build "$WORK/e3.yaml" --out "$WORK/e3-wrongkey.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-wrong-key.pem" 2>/dev/null
+"$BAWWABCTL" build "$P1"           --out "$WORK/e1.bin" --sign-key "$KEY" 2>/dev/null
+"$BAWWABCTL" build "$WORK/e2.yaml" --out "$WORK/e2.bin" --sign-key "$KEY" 2>/dev/null
+"$BAWWABCTL" build "$WORK/e3.yaml" --out "$WORK/e3-wrongkey.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-wrong-key.pem" 2>/dev/null
 
 pass=0 fail=0
 run() { "$@" >"$WORK/out" 2>&1; }
@@ -36,17 +36,17 @@ expect() {
     echo "PASS  $desc"; pass=$((pass+1))
   else echo "FAIL  $desc (want $want, rc=$rc)"; sed 's/^/      /' "$WORK/out" | head -6; fail=$((fail+1)); fi
 }
-epoch_is() { "$CPOLC" status | grep -q "^epoch: *$1$"; }
+epoch_is() { "$BAWWABCTL" status | grep -q "^epoch: *$1$"; }
 
-echo "== cpolc apply on the system configuration, $(openssl version) =="
+echo "== bawwabctl apply on the system configuration, $(openssl version) =="
 expect ok   "before: system openssl uses the default provider" sh -c 'openssl list -providers | grep -qE "^  default$"'
-expect ok   "apply NCA epoch 1"                       "$CPOLC" apply "$P1" --policy "$WORK/e1.bin"
-expect ok   "system openssl: cpol active"             sh -c 'openssl list -providers | grep -qE "^  cpol$"'
+expect ok   "apply NCA epoch 1"                       "$BAWWABCTL" apply "$P1" --policy "$WORK/e1.bin"
+expect ok   "system openssl: bawwab active"             sh -c 'openssl list -providers | grep -qE "^  bawwab$"'
 expect fail "system openssl: default no longer active" sh -c 'openssl list -providers | grep -qE "^  default$"'
-expect ok   "system openssl: SHA-256 from cpol"       sh -c 'echo x | openssl dgst -sha256 -propquery provider=cpol'
+expect ok   "system openssl: SHA-256 from bawwab"       sh -c 'echo x | openssl dgst -sha256 -propquery provider=bawwab'
 expect fail "system openssl: MD5 denied"              sh -c 'echo x | openssl dgst -md5'
 expect fail "system openssl: RSA-2048 keygen denied"  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
-expect ok   "crypto-policies now <base>:CPOL"         sh -c 'update-crypto-policies --show | grep -q ":CPOL$"'
+expect ok   "crypto-policies now <base>:BAWWAB"         sh -c 'update-crypto-policies --show | grep -q ":BAWWAB$"'
 expect fail "libssl config: secp521r1 not in Groups"  grep -qi 'Groups.*secp521r1' /etc/crypto-policies/back-ends/opensslcnf.config
 expect fail "libssl config: ECDSA+SHA512 not in SignatureAlgorithms" grep -q 'SignatureAlgorithms.*ECDSA+SHA512' /etc/crypto-policies/back-ends/opensslcnf.config
 
@@ -66,19 +66,19 @@ tls() {
 tls ok   "TLS 1.3 with ECDSA P-384 cert (ecdsa_secp384r1_sha384 listed)" "$WORK/ec384.pem" "$WORK/ec384.crt"
 tls fail "TLS 1.3 with ECDSA P-521 cert (ecdsa_secp521r1_sha512 not listed)" "$WORK/ec521.pem" "$WORK/ec521.crt"
 
-expect ok   "re-apply the same policy is a no-op"      "$CPOLC" apply "$P1" --policy "$WORK/e1.bin"
-expect ok   "apply epoch 2"                            "$CPOLC" apply "$WORK/e2.yaml" --policy "$WORK/e2.bin"
+expect ok   "re-apply the same policy is a no-op"      "$BAWWABCTL" apply "$P1" --policy "$WORK/e1.bin"
+expect ok   "apply epoch 2"                            "$BAWWABCTL" apply "$WORK/e2.yaml" --policy "$WORK/e2.bin"
 expect ok   "  status: epoch 2"                        epoch_is 2
-expect fail "apply epoch 1 again → refused (anti-rollback)" "$CPOLC" apply "$P1" --policy "$WORK/e1.bin"
-expect fail "policy/profile mismatch → refused"        "$CPOLC" apply "$P1" --policy "$WORK/e2.bin"
-expect ok   "rollback"                                 "$CPOLC" rollback
+expect fail "apply epoch 1 again → refused (anti-rollback)" "$BAWWABCTL" apply "$P1" --policy "$WORK/e1.bin"
+expect fail "policy/profile mismatch → refused"        "$BAWWABCTL" apply "$P1" --policy "$WORK/e2.bin"
+expect ok   "rollback"                                 "$BAWWABCTL" rollback
 expect ok   "  status: epoch 1"                        epoch_is 1
-expect fail "policy signed by an untrusted key fails the smoke test" "$CPOLC" apply "$WORK/e3.yaml" --policy "$WORK/e3-wrongkey.bin"
+expect fail "policy signed by an untrusted key fails the smoke test" "$BAWWABCTL" apply "$WORK/e3.yaml" --policy "$WORK/e3-wrongkey.bin"
 expect ok   "  … nothing installed: still epoch 1"     epoch_is 1
 expect ok   "  … and the system still works"           sh -c 'echo x | openssl dgst -sha256'
-printf 'X' | dd of=/etc/crypto-policy/policy.bin bs=1 seek=0 conv=notrunc 2>/dev/null
+printf 'X' | dd of=/etc/bawwab/policy.bin bs=1 seek=0 conv=notrunc 2>/dev/null
 expect fail "corrupted installed policy → no crypto at all (fail closed)" sh -c 'echo x | openssl dgst -sha256'
-expect ok   "rollback restores the previous policy"   "$CPOLC" rollback
+expect ok   "rollback restores the previous policy"   "$BAWWABCTL" rollback
 expect ok   "  … crypto works again"                   sh -c 'echo x | openssl dgst -sha256'
 
 echo "== apply: $pass passed, $fail failed =="

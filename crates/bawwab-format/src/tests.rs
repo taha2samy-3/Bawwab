@@ -262,7 +262,7 @@ fn rsa_rules() {
 #[test]
 fn golden_header_bytes() {
     let (buf, _) = encode(&sample(), SigAlg::None, b"");
-    assert_eq!(&buf[0..4], b"CPOL");
+    assert_eq!(&buf[0..4], b"BWAB");
     assert_eq!(&buf[4..6], &[2, 0]); // format_version LE
     assert_eq!(&buf[6..8], &[96, 0]); // header_len
     assert_eq!(&buf[8..12], &1408u32.to_le_bytes());

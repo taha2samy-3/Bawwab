@@ -7,7 +7,7 @@
 bindgen needs libclang, which isn't installed on the dev/target hosts (EL10 without `clang-devel`); requiring it on every build host is friction. We use a small, stable subset of the OpenSSL API (~25 functions, ~60 constants, 4 structs).
 
 ## Decision
-- `cpol-ossl-sys/build.rs` writes a C program that `printf`s every constant and every struct's `sizeof`/`offsetof`, compiles it with the system C compiler against the installed OpenSSL headers, runs it, and `include!`s the output. Rust constants therefore always equal the headers we link against, and struct layouts are checked by compile-time asserts.
+- `bawwab-ossl-sys/build.rs` writes a C program that `printf`s every constant and every struct's `sizeof`/`offsetof`, compiles it with the system C compiler against the installed OpenSSL headers, runs it, and `include!`s the output. Rust constants therefore always equal the headers we link against, and struct layouts are checked by compile-time asserts.
 - Function declarations are hand-written, copied from OpenSSL 3.0 headers (oldest supported ABI); newer functions are only used via runtime checks.
 - Constants that only exist in newer headers are generated as `Option<c_int>`.
 

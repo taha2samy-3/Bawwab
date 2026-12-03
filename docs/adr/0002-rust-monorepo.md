@@ -6,7 +6,7 @@
 The provider is loaded into `sshd`, `nginx` and core-banking processes; a memory-safety bug there is a fleet-wide vulnerability. The compiler and provider must agree byte-for-byte on `policy.bin`. Candidate stacks: Rust+Rust, C11 provider + Go compiler. Go is unusable as a provider (`c-shared` runtime threads break `fork()`); C++ drags `libstdc++` and exception-ABI risk into every process.
 
 ## Decision
-One Cargo workspace. `cpol-format` (`no_std`) is shared by `cpolc` and `cpol-provider`, so the binary layout is defined once. The provider is a `cdylib`; raw FFI lives only in `cpol-ossl-sys` (hand-written + header-generated constants, see ADR-0017).
+One Cargo workspace. `bawwab-format` (`no_std`) is shared by `bawwabctl` and `bawwab-provider`, so the binary layout is defined once. The provider is a `cdylib`; raw FFI lives only in `bawwab-ossl-sys` (hand-written + header-generated constants, see ADR-0017).
 
 ## Consequences
 - Memory safety outside a small, reviewable `unsafe` surface (ADR-0013) — a strong argument with auditors.

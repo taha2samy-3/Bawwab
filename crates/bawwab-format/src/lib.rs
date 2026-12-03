@@ -1,4 +1,4 @@
-//! `cpol-format` — the single definition of `policy.bin` shared by the compiler (`cpolc`)
+//! `bawwab-format` — the single definition of `policy.bin` shared by the compiler (`bawwabctl`)
 //! and the runtime provider (ADR-0002, ADR-0008). `no_std`, no allocation, one dependency.
 //!
 //! Spec: `docs/architecture/policy-format.md`.

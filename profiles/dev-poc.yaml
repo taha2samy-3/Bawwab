@@ -1,6 +1,6 @@
 # Development profile used by Gate 0 (tests/poc/gate0.sh). NOT a compliance profile.
 # Shows the full schema: per-class defaults, wildcard patterns, parameterised rules and
-# TLS lists. Every name is checked against the registry (`cpolc registry list <class>`).
+# TLS lists. Every name is checked against the registry (`bawwabctl registry list <class>`).
 schema_version: 1
 profile_id: dev-poc
 epoch: 1

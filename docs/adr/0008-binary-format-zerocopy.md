@@ -12,7 +12,7 @@ The plan's C struct used `__attribute__((packed))` with `u64` fields; in Rust, r
 Spec: `architecture/policy-format.md`.
 
 ## Consequences
-- Same code reads the file in compiler, provider and `cpolc inspect`; `miri`-testable.
+- Same code reads the file in compiler, provider and `bawwabctl inspect`; `miri`-testable.
 - Algorithm IDs are a forever-stable registry; never reuse an ID.
 
 ## Alternatives considered

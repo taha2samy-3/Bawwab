@@ -3,11 +3,11 @@
 
 use crate::schema::*;
 use crate::time;
-use cpol_format::builder::PolicyBuilder;
-use cpol_format::layout::AlgSet;
-use cpol_format::model::{EcOp, padding};
-use cpol_format::registry::{self, AlgClass, AlgDef};
-use cpol_format::{AlgMode, Backend, Payload, RsaOp, RuleMode};
+use bawwab_format::builder::PolicyBuilder;
+use bawwab_format::layout::AlgSet;
+use bawwab_format::model::{EcOp, padding};
+use bawwab_format::registry::{self, AlgClass, AlgDef};
+use bawwab_format::{AlgMode, Backend, Payload, RsaOp, RuleMode};
 
 pub struct Compiled {
     pub payload: Payload,
@@ -91,7 +91,7 @@ fn resolve(d: &mut Diag, class: AlgClass, name: &str, ctx: &str) -> Vec<&'static
     if hits.is_empty() {
         d.err(format!(
             "{ctx}: {} '{name}' matches nothing in the registry \
-             (see `cpolc registry list {}`)",
+             (see `bawwabctl registry list {}`)",
             if is_pattern(name) {
                 "pattern"
             } else {

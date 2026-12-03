@@ -1,5 +1,5 @@
 [package]
-name = "cpol-ossl-sys"
+name = "bawwab-ossl-sys"
 description = "Hand-written OpenSSL 3 FFI subset; constants and struct layouts generated from system headers (ADR-0017)"
 version.workspace = true
 edition.workspace = true

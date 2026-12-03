@@ -11,7 +11,7 @@ ADR-0005 planned to wrap every function that receives our `provctx` (`newctx`, `
 
 ## Consequences
 - T0 needs no wrapping at all; trampolines only exist where policy needs a decision (keymgmt gen today; signature/audit-mode `newctx` later).
-- `OSSL_PROVIDER_get0_provider_ctx(cpol)` called by an *application* returns the backend's ctx — harmless; no known app depends on it.
+- `OSSL_PROVIDER_get0_provider_ctx(bawwab)` called by an *application* returns the backend's ctx — harmless; no known app depends on it.
 - Verified in Gate 0: digest/cipher/RAND/KEM/TLS 1.3 work unchanged on both backends.
 
 ## Alternatives considered

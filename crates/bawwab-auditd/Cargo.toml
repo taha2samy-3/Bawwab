@@ -1,6 +1,6 @@
 [package]
-name = "cpol-auditd"
-description = "Collector for cpol provider audit events (docs/architecture/audit-telemetry.md)"
+name = "bawwab-auditd"
+description = "Collector for bawwab provider audit events (docs/architecture/audit-telemetry.md)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

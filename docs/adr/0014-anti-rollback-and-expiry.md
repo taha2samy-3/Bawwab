@@ -6,9 +6,9 @@
 The plan had an `epoch` for rollback protection but no place to remember the last-seen epoch: each process starts fresh, and any on-disk "highest epoch" file can be rolled back by root too.
 
 ## Decision
-- `epoch` (monotonic) is enforced by `cpolc apply`, which refuses lower epochs than the installed one (except `rollback` to the immediately previous bundle, which is logged).
+- `epoch` (monotonic) is enforced by `bawwabctl apply`, which refuses lower epochs than the installed one (except `rollback` to the immediately previous bundle, which is logged).
 - Every policy has `not_before`/`not_after`; the provider fails closed outside the window. Expiry bounds how long an old, looser policy can be replayed.
-- `cpol-auditd` reports the running `(profile_id, epoch)` per process so a fleet view detects stragglers.
+- `bawwab-auditd` reports the running `(profile_id, epoch)` per process so a fleet view detects stragglers.
 
 ## Consequences
 - Policies must be re-signed before expiry → a scheduled CI job; expiry alerts in auditd.

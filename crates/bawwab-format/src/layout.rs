@@ -7,7 +7,7 @@
 use zerocopy::little_endian::{I64, U16, U32, U64};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-pub const MAGIC: [u8; 4] = *b"CPOL";
+pub const MAGIC: [u8; 4] = *b"BWAB";
 pub const FORMAT_VERSION: u16 = 2;
 pub const HEADER_LEN: u16 = 96;
 pub const PAYLOAD_LEN: u32 = 1408;

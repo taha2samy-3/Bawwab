@@ -3,7 +3,7 @@ name: ci
 on: [push, pull_request]
 env:
   CARGO_TERM_COLOR: always
-  CPOL_TRUST_ANCHORS: ${{ github.workspace }}/tests/keys/TEST-ONLY-anchors.hex
+  BAWWAB_TRUST_ANCHORS: ${{ github.workspace }}/tests/keys/TEST-ONLY-anchors.hex
 jobs:
   lint-unit:
     runs-on: ubuntu-24.04
@@ -13,8 +13,8 @@ jobs:
         with: { components: "rustfmt, clippy" }
       - run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --features cpol-provider/dev -- -D warnings
-      - run: cargo test --workspace --features cpol-provider/dev
+      - run: cargo clippy --workspace --all-targets --features bawwab-provider/dev -- -D warnings
+      - run: cargo test --workspace --features bawwab-provider/dev
   release-artifact:
     runs-on: ubuntu-24.04
     steps:
@@ -25,10 +25,10 @@ jobs:
       # dev features and without the TEST anchor passes the check (and that the check
       # catches the TEST anchor).
       - run: |
-          CPOL_TRUST_ANCHORS= cargo build --release -p cpol-provider
-          tools/check-release-so.sh target/release/libcpol_provider.so
-          cargo build --release -p cpol-provider --target-dir target/withtest
-          ! tools/check-release-so.sh target/withtest/release/libcpol_provider.so
+          BAWWAB_TRUST_ANCHORS= cargo build --release -p bawwab-provider
+          tools/check-release-so.sh target/release/libbawwab_provider.so
+          cargo build --release -p bawwab-provider --target-dir target/withtest
+          ! tools/check-release-so.sh target/withtest/release/libbawwab_provider.so
   containers:
     runs-on: ubuntu-24.04
     strategy:

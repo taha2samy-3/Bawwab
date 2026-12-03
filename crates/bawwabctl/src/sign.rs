@@ -1,9 +1,9 @@
 //! Policy signing (ADR-0025): ECDSA P-384 / SHA-384 over the payload bytes.
 //!
-//! `cpolc` links no crypto library: the private key is used through the `openssl` CLI
+//! `bawwabctl` links no crypto library: the private key is used through the `openssl` CLI
 //! (`OPENSSL_PROVIDER`/engine/pkcs11 URIs work the same way, so the key can live in an
 //! HSM). The CLI always runs with `OPENSSL_CONF=/dev/null`, so a host that already
-//! loads the cpol provider cannot influence how its own policy is signed.
+//! loads the bawwab provider cannot influence how its own policy is signed.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -15,7 +15,7 @@ const P384_SPKI_PREFIX: [u8; 23] = [
 ];
 
 fn openssl(args: &[&str]) -> Result<Vec<u8>, String> {
-    let o = Command::new(std::env::var("CPOLC_OPENSSL").unwrap_or_else(|_| "openssl".into()))
+    let o = Command::new(std::env::var("BAWWABCTL_OPENSSL").unwrap_or_else(|_| "openssl".into()))
         .args(args)
         .env("OPENSSL_CONF", "/dev/null")
         .output()
@@ -37,7 +37,7 @@ impl Drop for Tmp {
     }
 }
 fn tmp(tag: &str, data: &[u8]) -> Result<Tmp, String> {
-    let p = std::env::temp_dir().join(format!("cpolc-{}-{tag}", std::process::id()));
+    let p = std::env::temp_dir().join(format!("bawwabctl-{}-{tag}", std::process::id()));
     std::fs::write(&p, data).map_err(|e| format!("{}: {e}", p.display()))?;
     Ok(Tmp(p))
 }

@@ -8,12 +8,12 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 command -v valgrind >/dev/null || { echo "SKIP  memcheck: valgrind not installed"; exit 0; }
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 TARGET=${CARGO_TARGET_DIR:-$ROOT/target}
-export CPOL_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
-cargo build -q --manifest-path "$ROOT/Cargo.toml" -p cpol-provider --features dev -p cpolc || exit 1
+export BAWWAB_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
+cargo build -q --manifest-path "$ROOT/Cargo.toml" -p bawwab-provider --features dev -p bawwabctl || exit 1
 PROFILE="$ROOT/profiles/nca-ncs-moderate.draft.yaml"
-"$TARGET/debug/cpolc" build "$PROFILE" --out "$WORK/p.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-policy-signing.pem" 2>/dev/null
-"$TARGET/debug/cpolc" gen openssl-cnf "$PROFILE" --module "$TARGET/debug/libcpol_provider.so" > "$WORK/openssl.cnf" 2>/dev/null
-export OPENSSL_CONF="$WORK/openssl.cnf" CPOL_TEST_POLICY_PATH="$WORK/p.bin"
+"$TARGET/debug/bawwabctl" build "$PROFILE" --out "$WORK/p.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-policy-signing.pem" 2>/dev/null
+"$TARGET/debug/bawwabctl" gen openssl-cnf "$PROFILE" --module "$TARGET/debug/libbawwab_provider.so" > "$WORK/openssl.cnf" 2>/dev/null
+export OPENSSL_CONF="$WORK/openssl.cnf" BAWWAB_TEST_POLICY_PATH="$WORK/p.bin"
 echo hello > "$WORK/msg"
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out "$WORK/ec.pem" 2>/dev/null
 openssl req -x509 -new -key "$WORK/ec.pem" -subj /CN=m -days 1 -sha384 -out "$WORK/ec.crt" 2>/dev/null
@@ -34,9 +34,9 @@ vg "RSA-2048 keygen denied (enforce)"              openssl genpkey -algorithm RS
 vg "ECDSA sign + verify (side table)"              sh -c "openssl dgst -sha384 -sign '$WORK/ec.pem' -out '$WORK/s' '$WORK/msg' && openssl x509 -in '$WORK/ec.crt' -pubkey -noout > '$WORK/pub' && openssl dgst -sha384 -verify '$WORK/pub' -signature '$WORK/s' '$WORK/msg'"
 vg "self-signed cert (encoders, signature)"        openssl req -x509 -new -key "$WORK/ec.pem" -subj /CN=x -days 1 -sha384
 vg "PBKDF2 denied (1000 iterations)"               openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt pass:p -kdfopt hexsalt:00112233445566778899aabbccddeeff -kdfopt iter:1000 PBKDF2
-vg "encrypted PEM denied (cpol-inner PBKDF2)"      openssl pkey -in "$WORK/ec.pem" -aes-256-cbc -passout pass:x
+vg "encrypted PEM denied (bawwab-inner PBKDF2)"      openssl pkey -in "$WORK/ec.pem" -aes-256-cbc -passout pass:x
 vg "audit_use event (SHA-1, table audit)"          openssl dgst -sha1 "$WORK/msg"
-vg "failed init (missing policy) — fail closed"    env CPOL_TEST_POLICY_PATH=/nonexistent openssl dgst -sha256 "$WORK/msg"
+vg "failed init (missing policy) — fail closed"    env BAWWAB_TEST_POLICY_PATH=/nonexistent openssl dgst -sha256 "$WORK/msg"
 PORT=44334; HEX=$(printf '%04X' $PORT)
 openssl s_server -accept $PORT -naccept 1 -key "$WORK/ec.pem" -cert "$WORK/ec.crt" -tls1_3 -quiet >/dev/null 2>&1 & S=$!
 for _ in $(seq 50); do grep -q ":$HEX 00000000:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null && break; sleep 0.1; done

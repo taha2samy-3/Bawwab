@@ -1,5 +1,5 @@
 [package]
-name = "cpol-provider"
+name = "bawwab-provider"
 description = "OpenSSL 3 policy provider (cdylib)"
 version.workspace = true
 edition.workspace = true
@@ -13,13 +13,13 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # DEV ONLY (ADR-0018). Never enabled by packaging; CI checks the shipped .so.
 dev-unsigned-policy = []   # accept sig_alg = None
-test-policy-path = []      # honour CPOL_TEST_POLICY_PATH
+test-policy-path = []      # honour BAWWAB_TEST_POLICY_PATH
 debug-audit-stderr = []    # print audit events to stderr
 dev = ["dev-unsigned-policy", "test-policy-path", "debug-audit-stderr"]
 
 [dependencies]
-cpol-format.workspace = true
-cpol-ossl-sys.workspace = true
+bawwab-format.workspace = true
+bawwab-ossl-sys.workspace = true
 libc.workspace = true
 
 [lints]

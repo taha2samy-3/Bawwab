@@ -5,11 +5,11 @@
 //! small fixed array keyed by that pointer (lock-free reads).
 
 use crate::{inner, loader, tables};
+use bawwab_format::model::SigAlg;
+use bawwab_format::parse::{self, Context, SigVerifier};
+use bawwab_format::{Backend, Payload};
+use bawwab_ossl_sys::*;
 use core::ffi::{c_char, c_int, c_void};
-use cpol_format::model::SigAlg;
-use cpol_format::parse::{self, Context, SigVerifier};
-use cpol_format::{Backend, Payload};
-use cpol_ossl_sys::*;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 const MAX_LOADS: usize = 16;
@@ -270,7 +270,7 @@ pub(crate) fn with_state<R>(provctx: *mut c_void, f: impl FnOnce(&ProvState) -> 
 }
 
 /// `backend = backend:fips|backend:default` (required) and `policy = <path>` (optional,
-/// used by `cpolc apply` to smoke-test a staged policy) from our openssl.cnf section via
+/// used by `bawwabctl apply` to smoke-test a staged policy) from our openssl.cnf section via
 /// core get_params (ADR-0006).
 fn read_config(
     handle: *const OSSL_CORE_HANDLE,

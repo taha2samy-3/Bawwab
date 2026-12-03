@@ -38,6 +38,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
+name = "bawwab-auditd"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "bawwab-format"
+version = "0.1.0"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
+name = "bawwab-ossl-sys"
+version = "0.1.0"
+
+[[package]]
+name = "bawwab-provider"
+version = "0.1.0"
+dependencies = [
+ "bawwab-format",
+ "bawwab-ossl-sys",
+ "libc",
+]
+
+[[package]]
+name = "bawwabctl"
+version = "0.1.0"
+dependencies = [
+ "bawwab-format",
+ "serde",
+ "serde-saphyr",
+ "zerocopy",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -51,45 +90,6 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
-
-[[package]]
-name = "cpol-auditd"
-version = "0.1.0"
-dependencies = [
- "libc",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "cpol-format"
-version = "0.1.0"
-dependencies = [
- "zerocopy",
-]
-
-[[package]]
-name = "cpol-ossl-sys"
-version = "0.1.0"
-
-[[package]]
-name = "cpol-provider"
-version = "0.1.0"
-dependencies = [
- "cpol-format",
- "cpol-ossl-sys",
- "libc",
-]
-
-[[package]]
-name = "cpolc"
-version = "0.1.0"
-dependencies = [
- "cpol-format",
- "serde",
- "serde-saphyr",
- "zerocopy",
-]
 
 [[package]]
 name = "cpufeatures"

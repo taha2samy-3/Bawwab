@@ -5,7 +5,7 @@
 //! `ERR_LIB_PROV`, putting the human-readable reason in the error data string.
 
 use crate::Reason;
-use cpol_ossl_sys::*;
+use bawwab_ossl_sys::*;
 use std::ffi::CString;
 
 pub(crate) fn raise(reason: Reason, msg: &str) {
@@ -18,7 +18,7 @@ pub(crate) fn raise(reason: Reason, msg: &str) {
     // variadic call passes exactly one `%s` argument.
     unsafe {
         ERR_new();
-        ERR_set_debug(c"cpol".as_ptr(), 0, c"cpol".as_ptr());
+        ERR_set_debug(c"bawwab".as_ptr(), 0, c"bawwab".as_ptr());
         ERR_set_error(ERR_LIB_PROV, r, c"%s".as_ptr(), msg.as_ptr());
     }
 }

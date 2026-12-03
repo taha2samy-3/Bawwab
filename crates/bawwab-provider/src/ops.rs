@@ -16,11 +16,11 @@
 
 use crate::audit::{self, Decision};
 use crate::{Reason, dispatch_fn, errors, ffi_guard, state};
+use bawwab_format::model::padding;
+use bawwab_format::registry::{self, AlgClass};
+use bawwab_format::{AlgMode, EcOp, HmacFacts, Payload, Pbkdf2Facts, RsaFacts, RsaOp, Verdict};
+use bawwab_ossl_sys::*;
 use core::ffi::{CStr, c_char, c_int, c_void};
-use cpol_format::model::padding;
-use cpol_format::registry::{self, AlgClass};
-use cpol_format::{AlgMode, EcOp, HmacFacts, Payload, Pbkdf2Facts, RsaFacts, RsaOp, Verdict};
-use cpol_ossl_sys::*;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -142,7 +142,7 @@ fn remove(ctx: *mut c_void) {
 /// Resolve the backend function `id` for a tracked ctx. Unknown ctx = fail closed.
 fn backend<F: Copy>(ctx: *mut c_void, id: c_int) -> Option<(F, Info, &'static Slot)> {
     let Some(i) = info(ctx) else {
-        errors::raise(Reason::OperationFail, "cpol: unknown operation context");
+        errors::raise(Reason::OperationFail, "bawwab: unknown operation context");
         return None;
     };
     let s = slot(i.slot);
@@ -287,7 +287,7 @@ fn decide(
         None => {
             errors::raise(
                 Reason::OperationFail,
-                "cpol: no policy state for this context",
+                "bawwab: no policy state for this context",
             );
             false
         }
@@ -295,7 +295,7 @@ fn decide(
             errors::raise(
                 Reason::OperationFail,
                 &format!(
-                    "cpol: {op} with {} denied: {:?} (observed {}, required {}) [rule {rule}, profile {profile}]",
+                    "bawwab: {op} with {} denied: {:?} (observed {}, required {}) [rule {rule}, profile {profile}]",
                     s.name, v.kind, v.observed, v.required
                 ),
             );

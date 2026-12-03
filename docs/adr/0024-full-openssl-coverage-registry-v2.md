@@ -16,11 +16,11 @@ Also: v1's `min_openssl_minor` made a "≥ 3.5" policy reject OpenSSL 4.0.
 1. **IDs are `(class, idx)`**, `idx` 1..=255 per class. 14 classes: the 11 provider
    operations (digest, cipher, mac, kdf, rand, keymgmt, keyexch, signature, asym_cipher,
    kem, **skeymgmt**) + parameter domains (curve, tls_group, tls_sigalg).
-2. **Source of truth `crates/cpol-format/registry/algorithms.tsv`**, append-only;
+2. **Source of truth `crates/bawwab-format/registry/algorithms.tsv`**, append-only;
    `build.rs` generates the table and rejects duplicate indices or ambiguous aliases at
    compile time. `tools/registry-sync.py` merges inventories from any OpenSSL build
    (new names → next index, new aliases → appended; never renumbers).
-3. **Drift gate:** `cpolc registry check <inventory>` fails if any implementation of the
+3. **Drift gate:** `bawwabctl registry check <inventory>` fails if any implementation of the
    running OpenSSL is unknown to the registry. Gate 0 runs it on every OpenSSL in the
    test matrix (EL10 3.5 default + FIPS, Wolfi 3.6, 4.0).
 4. **Format v2** (1408-byte payload): 2-bit packed mode table per operation class

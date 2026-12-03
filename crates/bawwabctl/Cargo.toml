@@ -1,5 +1,5 @@
 [package]
-name = "cpolc"
+name = "bawwabctl"
 description = "Crypto policy compiler"
 version.workspace = true
 edition.workspace = true
@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-cpol-format.workspace = true
+bawwab-format.workspace = true
 zerocopy.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "2"

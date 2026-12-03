@@ -1,20 +1,20 @@
 //! Embeds the policy-signing trust anchors (ADR-0025).
 //!
-//! `CPOL_TRUST_ANCHORS=<file>`: one hex line per anchor = uncompressed P-384 public point
-//! (97 bytes, `04 || X || Y`), as printed by `cpolc anchor <key.pem>`. Without it the
+//! `BAWWAB_TRUST_ANCHORS=<file>`: one hex line per anchor = uncompressed P-384 public point
+//! (97 bytes, `04 || X || Y`), as printed by `bawwabctl anchor <key.pem>`. Without it the
 //! provider trusts no key and every signed policy fails closed — only `dev` builds can
 //! then run at all (unsigned policies, ADR-0018).
 use std::{env, fs, path::PathBuf};
 
 fn main() {
-    println!("cargo:rerun-if-env-changed=CPOL_TRUST_ANCHORS");
+    println!("cargo:rerun-if-env-changed=BAWWAB_TRUST_ANCHORS");
     let mut anchors = Vec::new();
-    if let Ok(path) = env::var("CPOL_TRUST_ANCHORS")
+    if let Ok(path) = env::var("BAWWAB_TRUST_ANCHORS")
         && !path.is_empty()
     {
         println!("cargo:rerun-if-changed={path}");
-        let text =
-            fs::read_to_string(&path).unwrap_or_else(|e| panic!("CPOL_TRUST_ANCHORS {path}: {e}"));
+        let text = fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("BAWWAB_TRUST_ANCHORS {path}: {e}"));
         for (n, line) in text.lines().map(str::trim).enumerate() {
             if line.is_empty() || line.starts_with('#') {
                 continue;

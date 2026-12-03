@@ -1,20 +1,20 @@
 //! Reading `policy.bin` (ADR-0003): open(O_NOFOLLOW|O_CLOEXEC) → fstat on the fd →
 //! bounded read → close. No mmap, no path override in release builds.
 
-use cpol_format::layout::MAX_FILE_LEN;
+use bawwab_format::layout::MAX_FILE_LEN;
 use std::ffi::CStr;
 
-pub(crate) const POLICY_PATH: &CStr = c"/etc/crypto-policy/policy.bin";
+pub(crate) const POLICY_PATH: &CStr = c"/etc/bawwab/policy.bin";
 
 /// Every policy file the provider reads lives here (installed and staged policies).
-pub(crate) const POLICY_DIR: &str = "/etc/crypto-policy/";
+pub(crate) const POLICY_DIR: &str = "/etc/bawwab/";
 
 /// The policy to load: test override (dev builds) → `policy = …` from our openssl.cnf
-/// section (only below [`POLICY_DIR`]; `cpolc apply` uses it for the staged policy) →
+/// section (only below [`POLICY_DIR`]; `bawwabctl apply` uses it for the staged policy) →
 /// [`POLICY_PATH`].
 pub(crate) fn policy_path(configured: Option<&str>) -> Result<std::ffi::CString, String> {
     #[cfg(feature = "test-policy-path")]
-    if let Some(p) = std::env::var_os("CPOL_TEST_POLICY_PATH") {
+    if let Some(p) = std::env::var_os("BAWWAB_TEST_POLICY_PATH") {
         use std::os::unix::ffi::OsStrExt;
         if let Ok(c) = std::ffi::CString::new(p.as_bytes()) {
             return Ok(c);
@@ -133,12 +133,12 @@ mod tests {
     #[test]
     fn configured_paths() {
         use super::allowed_path as ok;
-        assert!(ok("/etc/crypto-policy/staging/policy.bin"));
-        assert!(ok("/etc/crypto-policy/policy.bin"));
-        assert!(!ok("/etc/crypto-policy/"));
-        assert!(!ok("/etc/crypto-policy/../shadow"));
-        assert!(!ok("/etc/crypto-policy//x"));
+        assert!(ok("/etc/bawwab/staging/policy.bin"));
+        assert!(ok("/etc/bawwab/policy.bin"));
+        assert!(!ok("/etc/bawwab/"));
+        assert!(!ok("/etc/bawwab/../shadow"));
+        assert!(!ok("/etc/bawwab//x"));
         assert!(!ok("/tmp/policy.bin"));
-        assert!(!ok("/etc/crypto-policyX/p.bin"));
+        assert!(!ok("/etc/bawwabX/p.bin"));
     }
 }

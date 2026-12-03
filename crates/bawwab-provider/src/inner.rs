@@ -1,30 +1,30 @@
-//! `cpol-inner`: policing inside our own inner library context (risk R17).
+//! `bawwab-inner`: policing inside our own inner library context (risk R17).
 //!
 //! Some primitives are fetched by the *backend itself* from the inner libctx, never
-//! through `cpol`: the PBKDF2 behind an encrypted PKCS#8 encoding / decoding (PBES2,
+//! through `bawwab`: the PBKDF2 behind an encrypted PKCS#8 encoding / decoding (PBES2,
 //! 2048 iterations in OpenSSL's encoder) is the one that matters for the rules. To police
 //! it, a second, builtin provider is added to the inner libctx. It exports only the
 //! *wrapped* backend PBKDF2 (same slot, same side table, same audit events as the outer
 //! one — its provctx is the backend's provctx too, ADR-0016), and the inner libctx prefers
-//! it via the default property query `?provider=cpol-inner`. Everything else the backend
+//! it via the default property query `?provider=bawwab-inner`. Everything else the backend
 //! fetches internally keeps resolving to the backend.
 //!
 //! Limits: a backend that implements PBES2 without a libctx fetch (none known) would not
-//! be seen; and if a policy *denies* PBKDF2 at table level, `cpol-inner` exports nothing
+//! be seen; and if a policy *denies* PBKDF2 at table level, `bawwab-inner` exports nothing
 //! and internal use falls back to the backend (no profile does that: PBKDF2 is required by
 //! TLS-free key storage).
 
 use crate::{SyncTable, dispatch_fn, ffi_guard, ops, tables};
+use bawwab_format::registry::{self, AlgClass};
+use bawwab_format::{AlgMode, Payload};
+use bawwab_ossl_sys::*;
 use core::ffi::{CStr, c_int, c_void};
-use cpol_format::registry::{self, AlgClass};
-use cpol_format::{AlgMode, Payload};
-use cpol_ossl_sys::*;
 use std::ffi::CString;
 use std::sync::Mutex;
 
-pub(crate) const NAME: &CStr = c"cpol-inner";
+pub(crate) const NAME: &CStr = c"bawwab-inner";
 
-/// What `cpol-inner` serves for one load (owned by `ProvState`).
+/// What `bawwab-inner` serves for one load (owned by `ProvState`).
 pub(crate) struct InnerTable {
     kdf: Vec<OSSL_ALGORITHM>,
     _props: Vec<CString>,
@@ -104,7 +104,7 @@ unsafe extern "C" fn query(
     })
 }
 
-/// Build the wrapped PBKDF2 table, register and load `cpol-inner` in `inner_ctx`, and
+/// Build the wrapped PBKDF2 table, register and load `bawwab-inner` in `inner_ctx`, and
 /// make the inner libctx prefer it. Any failure fails provider init (closed).
 pub(crate) fn install(
     inner_ctx: *mut OSSL_LIB_CTX,
@@ -153,7 +153,7 @@ pub(crate) fn install(
                     .to_str()
                     .unwrap_or("")
             };
-            let props = tables::rewrite_props_as(src, "cpol-inner");
+            let props = tables::rewrite_props_as(src, "bawwab-inner");
             let mut out = alg;
             out.implementation = w.as_ptr();
             out.property_definition = props.as_ptr();
@@ -164,30 +164,30 @@ pub(crate) fn install(
     }
     t.kdf.push(OSSL_ALGORITHM::END);
 
-    *PENDING.lock().map_err(|_| "cpol-inner: lock poisoned")? =
+    *PENDING.lock().map_err(|_| "bawwab-inner: lock poisoned")? =
         Some((inner_provctx as usize, &*t as *const InnerTable as usize));
     // SAFETY: valid ctx, static name and init function.
     let prov = unsafe {
         if OSSL_PROVIDER_add_builtin(inner_ctx, NAME.as_ptr(), init) != 1 {
-            return Err("cpol-inner: OSSL_PROVIDER_add_builtin failed".into());
+            return Err("bawwab-inner: OSSL_PROVIDER_add_builtin failed".into());
         }
         OSSL_PROVIDER_load(inner_ctx, NAME.as_ptr())
     };
     if prov.is_null() {
         t.release(inner_prov);
-        return Err("cpol-inner: load failed".into());
+        return Err("bawwab-inner: load failed".into());
     }
     t.prov = prov;
     // SAFETY: valid ctx, NUL-terminated query.
-    if unsafe { EVP_set_default_properties(inner_ctx, c"?provider=cpol-inner".as_ptr()) } != 1 {
+    if unsafe { EVP_set_default_properties(inner_ctx, c"?provider=bawwab-inner".as_ptr()) } != 1 {
         t.release(inner_prov);
-        return Err("cpol-inner: EVP_set_default_properties failed".into());
+        return Err("bawwab-inner: EVP_set_default_properties failed".into());
     }
     Ok(t)
 }
 
 impl InnerTable {
-    /// Unload `cpol-inner` and return the backend's KDF table. Call before the inner
+    /// Unload `bawwab-inner` and return the backend's KDF table. Call before the inner
     /// libctx is freed.
     pub(crate) fn release(&mut self, inner_prov: *mut OSSL_PROVIDER) {
         // SAFETY: both obtained in `install` from the same providers.

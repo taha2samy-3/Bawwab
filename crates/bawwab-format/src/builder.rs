@@ -1,4 +1,4 @@
-//! Building and encoding policies. Used by `cpolc` and tests; the provider never builds.
+//! Building and encoding policies. Used by `bawwabctl` and tests; the provider never builds.
 
 use crate::layout::*;
 use crate::model::{AlgMode, Backend, EcOp, RsaOp, RuleMode, SigAlg};
@@ -192,6 +192,6 @@ pub fn encode(
 
 fn env_version() -> &'static str {
     // Truncated to fit the 16-byte field, NUL-padded by construction.
-    let v = concat!("cpol-", env!("CARGO_PKG_VERSION"));
+    let v = concat!("bawwab-", env!("CARGO_PKG_VERSION"));
     if v.len() < 16 { v } else { &v[..15] }
 }

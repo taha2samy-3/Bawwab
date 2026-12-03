@@ -1,7 +1,7 @@
 # TEST-ONLY keys
 
 Used by `tests/poc/gate0.sh` to exercise policy signing (ADR-0025). They are public by
-being in this repository. A provider built with `CPOL_TRUST_ANCHORS=tests/keys/...`
+being in this repository. A provider built with `BAWWAB_TRUST_ANCHORS=tests/keys/...`
 trusts anyone; packaging must build with the organisation's real anchor file, and CI
 must reject a shipped `.so` that embeds this anchor.
 

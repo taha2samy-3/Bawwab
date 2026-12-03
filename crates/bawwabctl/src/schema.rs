@@ -10,7 +10,7 @@ use serde::Deserialize;
 pub struct Profile {
     pub schema_version: u32,
     pub profile_id: String,
-    /// Monotonic; `cpolc apply` refuses lower epochs (ADR-0014).
+    /// Monotonic; `bawwabctl apply` refuses lower epochs (ADR-0014).
     pub epoch: u64,
     pub validity: Validity,
     pub backend: BackendName,
@@ -95,7 +95,7 @@ pub struct AlgLists {
     /// `default_action` for this class only).
     #[serde(default)]
     pub default: Option<AlgModeName>,
-    /// Names are registry names or aliases (`cpolc registry list <class>`); `*` and `?`
+    /// Names are registry names or aliases (`bawwabctl registry list <class>`); `*` and `?`
     /// wildcards match every registered alias, e.g. `CAMELLIA-*`, `*-CBC-HMAC-*`.
     #[serde(default)]
     pub allow: Vec<String>,

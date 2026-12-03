@@ -1,10 +1,10 @@
 //! Building our filtered `OSSL_ALGORITHM` tables from the inner backend (provider.md §4).
 
 use crate::{keymgmt, ops};
+use bawwab_format::registry::{self, AlgClass};
+use bawwab_format::{AlgMode, Backend, Payload};
+use bawwab_ossl_sys::*;
 use core::ffi::{CStr, c_int};
-use cpol_format::registry::{self, AlgClass};
-use cpol_format::{AlgMode, Backend, Payload};
-use cpol_ossl_sys::*;
 use std::ffi::CString;
 
 pub(crate) struct OpTable {
@@ -211,13 +211,13 @@ fn build_one(
     Ok(t)
 }
 
-/// `provider=default,fips=no` → `provider=cpol,fips=no`. Other properties (incl.
+/// `provider=default,fips=no` → `provider=bawwab,fips=no`. Other properties (incl.
 /// `fips=yes`) are preserved so FIPS-mode property queries still match (provider.md §4).
 fn rewrite_props(inner: &str) -> CString {
-    rewrite_props_as(inner, "cpol")
+    rewrite_props_as(inner, "bawwab")
 }
 
-/// Same, for any provider name (`cpol-inner`, R17).
+/// Same, for any provider name (`bawwab-inner`, R17).
 pub(crate) fn rewrite_props_as(inner: &str, prov: &str) -> CString {
     let mut parts: Vec<&str> = inner
         .split(',')
@@ -235,18 +235,18 @@ mod tests {
     fn props() {
         assert_eq!(
             rewrite_props("provider=default").to_str().unwrap(),
-            "provider=cpol"
+            "provider=bawwab"
         );
         assert_eq!(
             rewrite_props("provider=fips,fips=yes").to_str().unwrap(),
-            "provider=cpol,fips=yes"
+            "provider=bawwab,fips=yes"
         );
-        assert_eq!(rewrite_props("").to_str().unwrap(), "provider=cpol");
+        assert_eq!(rewrite_props("").to_str().unwrap(), "provider=bawwab");
         assert_eq!(
             rewrite_props("fips=no,provider=default,input=der")
                 .to_str()
                 .unwrap(),
-            "provider=cpol,fips=no,input=der"
+            "provider=bawwab,fips=no,input=der"
         );
     }
 }

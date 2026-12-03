@@ -8,11 +8,11 @@
 //! They are const-generic trampolines, one per slot (provider.md §5.2).
 
 use crate::{Reason, audit, dispatch_fn, errors, ffi_guard, state};
+use bawwab_format::eval::RsaFacts;
+use bawwab_format::registry::{self, AlgClass};
+use bawwab_format::{EcOp, RsaOp, Verdict};
+use bawwab_ossl_sys::*;
 use core::ffi::{c_int, c_void};
-use cpol_format::eval::RsaFacts;
-use cpol_format::registry::{self, AlgClass};
-use cpol_format::{EcOp, RsaOp, Verdict};
-use cpol_ossl_sys::*;
 use std::sync::{Mutex, OnceLock};
 
 type GenInitFn = unsafe extern "C" fn(*mut c_void, c_int, *const OSSL_PARAM) -> *mut c_void;
@@ -276,7 +276,7 @@ unsafe extern "C" fn gen_gen(
             None => {
                 errors::raise(
                     Reason::OperationFail,
-                    "cpol: no policy state for this provider context",
+                    "bawwab: no policy state for this provider context",
                 );
                 core::ptr::null_mut()
             }
@@ -284,7 +284,7 @@ unsafe extern "C" fn gen_gen(
                 errors::raise(
                     Reason::OperationFail,
                     &format!(
-                        "cpol: {} keygen denied: {:?} (observed {}, required {}) [rule {rule}, profile {profile}]",
+                        "bawwab: {} keygen denied: {:?} (observed {}, required {}) [rule {rule}, profile {profile}]",
                         s.kind.name(),
                         v.kind,
                         v.observed,

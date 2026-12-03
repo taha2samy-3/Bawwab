@@ -1,4 +1,4 @@
-//! `cpol` — OpenSSL 3 policy provider (docs/architecture/provider.md).
+//! `bawwab` — OpenSSL 3 policy provider (docs/architecture/provider.md).
 //!
 //! Phase-0 PoC scope:
 //! * inner library context with the real backend (ADR-0004, ADR-0006)
@@ -21,10 +21,10 @@ mod ops;
 mod state;
 mod tables;
 
+use bawwab_format::RuleMode;
+use bawwab_format::registry::{self, AlgClass};
+use bawwab_ossl_sys::*;
 use core::ffi::{CStr, c_char, c_int, c_void};
-use cpol_format::RuleMode;
-use cpol_format::registry::{self, AlgClass};
-use cpol_ossl_sys::*;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// ADR-0013: every `extern "C"` entry point runs inside this. A panic becomes `fail`.
@@ -58,28 +58,28 @@ pub(crate) use dispatch_fn;
 static PROVIDER_DISPATCH: SyncTable<[OSSL_DISPATCH; 7]> = SyncTable([
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_TEARDOWN,
-        cpol_teardown as unsafe extern "C" fn(*mut c_void)
+        bawwab_teardown as unsafe extern "C" fn(*mut c_void)
     ),
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_GETTABLE_PARAMS,
-        cpol_gettable_params as unsafe extern "C" fn(*mut c_void) -> *const OSSL_PARAM
+        bawwab_gettable_params as unsafe extern "C" fn(*mut c_void) -> *const OSSL_PARAM
     ),
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_GET_PARAMS,
-        cpol_get_params as unsafe extern "C" fn(*mut c_void, *mut OSSL_PARAM) -> c_int
+        bawwab_get_params as unsafe extern "C" fn(*mut c_void, *mut OSSL_PARAM) -> c_int
     ),
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_QUERY_OPERATION,
-        cpol_query_operation
+        bawwab_query_operation
             as unsafe extern "C" fn(*mut c_void, c_int, *mut c_int) -> *const OSSL_ALGORITHM
     ),
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_UNQUERY_OPERATION,
-        cpol_unquery_operation as unsafe extern "C" fn(*mut c_void, c_int, *const OSSL_ALGORITHM)
+        bawwab_unquery_operation as unsafe extern "C" fn(*mut c_void, c_int, *const OSSL_ALGORITHM)
     ),
     dispatch_fn!(
         OSSL_FUNC_PROVIDER_GET_CAPABILITIES,
-        cpol_get_capabilities
+        bawwab_get_capabilities
             as unsafe extern "C" fn(
                 *mut c_void,
                 *const c_char,
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn OSSL_provider_init(
                 *provctx = inner_provctx;
             }
             state::with_state(inner_provctx, |st| {
-                let v = cpol_ossl_sys::runtime_version();
+                let v = bawwab_ossl_sys::runtime_version();
                 let ver = format!("openssl-{}.{}", v.0, v.1);
                 audit::event(
                     &st.policy,
@@ -125,7 +125,7 @@ pub unsafe extern "C" fn OSSL_provider_init(
         Err(msg) => {
             errors::raise(
                 Reason::InitFail,
-                &format!("cpol: provider init refused: {msg}"),
+                &format!("bawwab: provider init refused: {msg}"),
             );
             audit::init_failed(&msg);
             0
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn OSSL_provider_init(
     })
 }
 
-unsafe extern "C" fn cpol_teardown(provctx: *mut c_void) {
+unsafe extern "C" fn bawwab_teardown(provctx: *mut c_void) {
     ffi_guard((), || state::ProvState::teardown(provctx))
 }
 
@@ -158,11 +158,11 @@ const fn param_defn(key: &'static core::ffi::CStr) -> OSSL_PARAM {
     }
 }
 
-unsafe extern "C" fn cpol_gettable_params(_provctx: *mut c_void) -> *const OSSL_PARAM {
+unsafe extern "C" fn bawwab_gettable_params(_provctx: *mut c_void) -> *const OSSL_PARAM {
     GETTABLE.0.as_ptr()
 }
 
-unsafe extern "C" fn cpol_get_params(_provctx: *mut c_void, params: *mut OSSL_PARAM) -> c_int {
+unsafe extern "C" fn bawwab_get_params(_provctx: *mut c_void, params: *mut OSSL_PARAM) -> c_int {
     ffi_guard(0, || {
         let set = |key: &core::ffi::CStr, v: &'static core::ffi::CStr| {
             // SAFETY: `params` is a terminated array from the core; locate/set validate types.
@@ -171,9 +171,9 @@ unsafe extern "C" fn cpol_get_params(_provctx: *mut c_void, params: *mut OSSL_PA
                 !p.is_null() && OSSL_PARAM_set_utf8_ptr(p, v.as_ptr()) == 0
             }
         };
-        if set(OSSL_PROV_PARAM_NAME, c"cpol crypto policy provider")
+        if set(OSSL_PROV_PARAM_NAME, c"bawwab crypto policy provider")
             || set(OSSL_PROV_PARAM_VERSION, c"0.1.0")
-            || set(OSSL_PROV_PARAM_BUILDINFO, c"cpol 0.1.0 (phase-0 PoC)")
+            || set(OSSL_PROV_PARAM_BUILDINFO, c"bawwab 0.1.0 (phase-0 PoC)")
         {
             return 0;
         }
@@ -188,7 +188,7 @@ unsafe extern "C" fn cpol_get_params(_provctx: *mut c_void, params: *mut OSSL_PA
     })
 }
 
-unsafe extern "C" fn cpol_query_operation(
+unsafe extern "C" fn bawwab_query_operation(
     provctx: *mut c_void,
     op: c_int,
     no_cache: *mut c_int,
@@ -202,7 +202,7 @@ unsafe extern "C" fn cpol_query_operation(
     })
 }
 
-unsafe extern "C" fn cpol_unquery_operation(
+unsafe extern "C" fn bawwab_unquery_operation(
     _provctx: *mut c_void,
     _op: c_int,
     _algs: *const OSSL_ALGORITHM,
@@ -210,7 +210,7 @@ unsafe extern "C" fn cpol_unquery_operation(
     // Tables live until teardown; nothing to release per query.
 }
 
-unsafe extern "C" fn cpol_get_capabilities(
+unsafe extern "C" fn bawwab_get_capabilities(
     provctx: *mut c_void,
     capability: *const c_char,
     cb: OSSL_CALLBACK,
@@ -280,15 +280,15 @@ struct CapFilter<'a> {
     cb: OSSL_CALLBACK,
     arg: *mut c_void,
     class: AlgClass,
-    set: cpol_format::layout::AlgSet,
+    set: bawwab_format::layout::AlgSet,
     key: &'static CStr,
     enforce: bool,
-    policy: &'a cpol_format::Payload,
+    policy: &'a bawwab_format::Payload,
 }
 
 unsafe extern "C" fn cap_filter(params: *const OSSL_PARAM, arg: *mut c_void) -> c_int {
     ffi_guard(0, || {
-        // SAFETY: `arg` is the CapFilter passed by cpol_get_capabilities.
+        // SAFETY: `arg` is the CapFilter passed by bawwab_get_capabilities.
         let f = unsafe { &*arg.cast::<CapFilter>() };
         let get = |key: &CStr| {
             // SAFETY: terminated capability param array from the backend.

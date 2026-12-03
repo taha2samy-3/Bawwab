@@ -14,7 +14,7 @@ that an OpenSSL 3 *policy provider* enforces inside every process at runtime.
 |---|---|---|
 | 1 | [architecture/overview.md](architecture/overview.md) | What we build, for whom, what it does *not* do |
 | 2 | [architecture/threat-model.md](architecture/threat-model.md) | What the provider protects against, and what it explicitly cannot |
-| 3 | [architecture/control-plane.md](architecture/control-plane.md) | YAML schema, `cpolc` compiler pipeline, generators, atomic deploy |
+| 3 | [architecture/control-plane.md](architecture/control-plane.md) | YAML schema, `bawwabctl` compiler pipeline, generators, atomic deploy |
 | 4 | [architecture/policy-format.md](architecture/policy-format.md) | Byte-level spec of `policy.bin` v1 |
 | 5 | [architecture/provider.md](architecture/provider.md) | Runtime provider: init, inner libctx, dispatch wrapping, enforcement points |
 | 6 | [architecture/audit-telemetry.md](architecture/audit-telemetry.md) | Violation events, dedup, socket, collector |
@@ -33,7 +33,7 @@ decision, write a new ADR that supersedes the old one.
 
 Source `.excalidraw` files and rendered `.png` live in [diagrams/](diagrams/).
 
-- [control-plane.png](diagrams/control-plane.png) — YAML → signed policy.bin → `cpolc apply` (staging, smoke test, rollback) → EL drop-in / CPOL.pmod → cpol-auditd
+- [control-plane.png](diagrams/control-plane.png) — YAML → signed policy.bin → `bawwabctl apply` (staging, smoke test, rollback) → EL drop-in / BAWWAB.pmod → bawwab-auditd
 
 ## Inputs these docs were derived from
 

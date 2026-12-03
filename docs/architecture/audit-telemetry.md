@@ -14,9 +14,9 @@ ops/s. So, from inside the provider:
 ## 2. Pipeline
 
 ```
-provider (in host process)                       cpol-auditd (systemd service)
+provider (in host process)                       bawwab-auditd (systemd service)
 ┌───────────────────────────┐   AF_UNIX/DGRAM   ┌──────────────────────────────┐
-│ violation → dedup table ──┼──────────────────►│ /run/cpol/audit.sock          │
+│ violation → dedup table ──┼──────────────────►│ /run/bawwab/audit.sock          │
 │   (64 atomic slots)       │  MSG_DONTWAIT |   │ enrich: control IDs from      │
 │ sendto(), drop on error   │  MSG_NOSIGNAL     │   policy.controls.json        │
 └───────────────────────────┘                   │ outputs: journald (JSON),     │
@@ -40,13 +40,13 @@ provider (in host process)                       cpol-auditd (systemd service)
 - Created lazily at first event with `socket(AF_UNIX, SOCK_DGRAM|SOCK_CLOEXEC|SOCK_NONBLOCK)`.
   If creation fails once, remember the failure and **never retry** in this process
   (avoids repeated seccomp hits).
-- Path is a compile-time constant `/run/cpol/audit.sock` (not policy-configurable).
+- Path is a compile-time constant `/run/bawwab/audit.sock` (not policy-configurable).
 - `sendto(..., MSG_DONTWAIT | MSG_NOSIGNAL)`; any error → drop silently, increment a
   process-local `dropped` counter (reported in the next successful event).
 
 ## 5. Event record (v1, binary, ≤ 256 bytes)
 
-Fixed little-endian struct (defined in `cpol-format`, same zerocopy rules as `policy.bin`):
+Fixed little-endian struct (defined in `bawwab-format`, same zerocopy rules as `policy.bin`):
 
 | Field | Notes |
 |---|---|
@@ -60,7 +60,7 @@ Fixed little-endian struct (defined in `cpol-format`, same zerocopy rules as `po
 | `suppressed`, `dropped` | counters since last send |
 
 Binary instead of JSON: no formatting code in the provider, fixed size, trivially fuzzable.
-`cpol-auditd` renders JSON.
+`bawwab-auditd` renders JSON.
 
 ## 6. `loaded` heartbeat
 

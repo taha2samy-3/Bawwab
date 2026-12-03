@@ -1,16 +1,16 @@
-//! `cpolc` — crypto policy compiler (docs/architecture/control-plane.md).
+//! `bawwabctl` — crypto policy compiler (docs/architecture/control-plane.md).
 //!
-//!   cpolc validate <profile.yaml>
-//!   cpolc build <profile.yaml> --out <policy.bin> (--sign-key <p384.pem> | --unsigned)
-//!   cpolc verify <policy.bin> --key <p384.pem>
-//!   cpolc anchor <p384.pem>
-//!   cpolc inspect <policy.bin>
-//!   cpolc registry list [class]
-//!   cpolc registry check <inventory.tsv>...
-//!   cpolc gen (openssl-cnf|el-dropin|pmod) <profile.yaml> [--module P] [--policy P]
-//!   cpolc apply <profile.yaml> --policy <signed.bin> [--root DIR] [--module P] [--no-smoke]
-//!   cpolc rollback [--root DIR]
-//!   cpolc status [--root DIR]
+//!   bawwabctl validate <profile.yaml>
+//!   bawwabctl build <profile.yaml> --out <policy.bin> (--sign-key <p384.pem> | --unsigned)
+//!   bawwabctl verify <policy.bin> --key <p384.pem>
+//!   bawwabctl anchor <p384.pem>
+//!   bawwabctl inspect <policy.bin>
+//!   bawwabctl registry list [class]
+//!   bawwabctl registry check <inventory.tsv>...
+//!   bawwabctl gen (openssl-cnf|el-dropin|pmod) <profile.yaml> [--module P] [--policy P]
+//!   bawwabctl apply <profile.yaml> --policy <signed.bin> [--root DIR] [--module P] [--no-smoke]
+//!   bawwabctl rollback [--root DIR]
+//!   bawwabctl status [--root DIR]
 //!
 //! Every rule comes from the YAML profile; nothing is hard-coded here. Release provider
 //! builds accept only policies signed by a compiled-in anchor (ADR-0025); `--unsigned`
@@ -26,25 +26,25 @@ mod schema;
 mod sign;
 mod time;
 
-use cpol_format::layout::MAX_FILE_LEN;
-use cpol_format::model::RuleMode;
-use cpol_format::parse;
-use cpol_format::registry::{self, AlgClass, OP_CLASSES};
-use cpol_format::{AlgMode, Backend, Payload, SigAlg};
+use bawwab_format::layout::MAX_FILE_LEN;
+use bawwab_format::model::RuleMode;
+use bawwab_format::parse;
+use bawwab_format::registry::{self, AlgClass, OP_CLASSES};
+use bawwab_format::{AlgMode, Backend, Payload, SigAlg};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage:
-  cpolc validate <profile.yaml>
-  cpolc build <profile.yaml> --out <policy.bin> (--sign-key <p384.pem> | --unsigned)
-  cpolc verify <policy.bin> --key <p384.pem>
-  cpolc anchor <p384.pem>            # hex line for CPOL_TRUST_ANCHORS
-  cpolc inspect <policy.bin>
-  cpolc registry list [class]
-  cpolc registry check <inventory.tsv>...
-  cpolc gen (openssl-cnf|el-dropin|pmod) <profile.yaml> [--module P] [--policy P]
-  cpolc apply <profile.yaml> --policy <signed.bin> [--root DIR] [--module P] [--no-smoke] [--allow-unsigned]
-  cpolc rollback [--root DIR]
-  cpolc status [--root DIR]";
+  bawwabctl validate <profile.yaml>
+  bawwabctl build <profile.yaml> --out <policy.bin> (--sign-key <p384.pem> | --unsigned)
+  bawwabctl verify <policy.bin> --key <p384.pem>
+  bawwabctl anchor <p384.pem>            # hex line for BAWWAB_TRUST_ANCHORS
+  bawwabctl inspect <policy.bin>
+  bawwabctl registry list [class]
+  bawwabctl registry check <inventory.tsv>...
+  bawwabctl gen (openssl-cnf|el-dropin|pmod) <profile.yaml> [--module P] [--policy P]
+  bawwabctl apply <profile.yaml> --policy <signed.bin> [--root DIR] [--module P] [--no-smoke] [--allow-unsigned]
+  bawwabctl rollback [--root DIR]
+  bawwabctl status [--root DIR]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -68,7 +68,7 @@ fn main() -> ExitCode {
     match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cpolc: {e}");
+            eprintln!("bawwabctl: {e}");
             ExitCode::FAILURE
         }
     }
@@ -182,7 +182,7 @@ fn build(path: &str, args: &[String]) -> Result<(), String> {
         None => (SigAlg::None, Vec::new()),
     };
     let mut buf = vec![0u8; MAX_FILE_LEN];
-    let n = cpol_format::builder::encode(&c.payload, alg, &sig, &mut buf)
+    let n = bawwab_format::builder::encode(&c.payload, alg, &sig, &mut buf)
         .map_err(|e| format!("{e:?}"))?;
     write_0644(out, &buf[..n])?;
     match key {
@@ -223,7 +223,7 @@ fn write_0644(path: &str, data: &[u8]) -> Result<(), String> {
     std::fs::rename(&tmp, path).map_err(|e| format!("rename to {path}: {e}"))
 }
 
-fn set_names(class: AlgClass, s: &cpol_format::layout::AlgSet) -> String {
+fn set_names(class: AlgClass, s: &bawwab_format::layout::AlgSet) -> String {
     let v: Vec<_> = (1..=255u8)
         .filter(|i| s.contains(*i))
         .map(|i| {
@@ -267,7 +267,7 @@ fn inspect(path: &str) -> Result<(), String> {
     );
     println!(
         "compiler:        {}",
-        cpol_format::layout::nul_padded_str(&h.compiler_version)
+        bawwab_format::layout::nul_padded_str(&h.compiler_version)
     );
     for class in &AlgClass::ALL[..OP_CLASSES] {
         let mut by_mode: [Vec<&str>; 4] = Default::default();

@@ -56,14 +56,14 @@ scanning, outside this project.
 | Provider blocks on I/O | No blocking syscalls after init; audit uses `MSG_DONTWAIT` | 0010 |
 | Log flooding / self-DoS | Fixed-size dedup table, per-key rate limit | 0010 |
 | `fork()` hazards | Provider owns no threads, no locks held across calls; dedup table is lock-free atomics | 0013 |
-| Memory corruption in provider | Rust; `unsafe` confined to `cpol-ossl-sys` + thin shim; fuzzing of loader and param inspection | 0002, 0013 |
+| Memory corruption in provider | Rust; `unsafe` confined to `bawwab-ossl-sys` + thin shim; fuzzing of loader and param inspection | 0002, 0013 |
 
 ## 5. Break-glass
 
 A lockout scenario (enforce policy breaks `sshd` key exchange) must be recoverable:
 
-- Console access + a root-only `cpolc rollback` that restores the previous `policy.bin`
+- Console access + a root-only `bawwabctl rollback` that restores the previous `policy.bin`
   *and* the previous `openssl.cnf` together.
 - Signed **break-glass policy** (all rules `audit`, short `not_after`) pre-generated and
-  stored on every host, applied by `cpolc apply --break-glass`. It is still signed, so it
+  stored on every host, applied by `bawwabctl apply --break-glass`. It is still signed, so it
   cannot be forged by a non-root user.

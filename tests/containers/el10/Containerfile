@@ -1,7 +1,7 @@
 # Test image: AlmaLinux 10 (EL10 tier 1) — system OpenSSL 3.5 with fips.so, pkcs11-provider,
 # SoftHSM and OpenSC. Runs Gate 0 on both backends, every profile, and the pkcs11
 # coexistence checks (R3). The source tree is bind-mounted at /src at run time.
-#   podman build -t cpol-test:el10 tests/containers/el10
+#   podman build -t bawwab-test:el10 tests/containers/el10
 FROM docker.io/library/almalinux:10
 
 RUN dnf -y -q install \

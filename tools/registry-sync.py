@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge OpenSSL inventories into the cpol algorithm registry (ADR-0024).
+"""Merge OpenSSL inventories into the bawwab algorithm registry (ADR-0024).
 
     tools/registry-sync.py [--seed-from-rs FILE] REGISTRY.tsv INVENTORY.tsv...
 
@@ -105,7 +105,7 @@ def main(argv):
             add(reg, c, names.split(":"))
     flush(reg)
     with open(out, "w") as f:
-        f.write("# cpol algorithm registry — APPEND-ONLY (ADR-0024).\n"
+        f.write("# bawwab algorithm registry — APPEND-ONLY (ADR-0024).\n"
                 "# class<TAB>index<TAB>canonical:alias:...   index 0 is reserved per class.\n"
                 "# Regenerate with tools/registry-sync.py; never renumber or delete a line.\n")
         for c in CLASSES:

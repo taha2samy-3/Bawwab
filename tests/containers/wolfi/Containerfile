@@ -1,5 +1,5 @@
 # Test image: Chainguard Wolfi + one OpenSSL line + Rust toolchain (ADR-0021).
-# Build:  podman build --build-arg OPENSSL=openssl-3.6 -t cpol-test:wolfi-openssl-3.6 tests/containers/wolfi
+# Build:  podman build --build-arg OPENSSL=openssl-3.6 -t bawwab-test:wolfi-openssl-3.6 tests/containers/wolfi
 # The source tree is bind-mounted at /src at run time; nothing is copied into the image.
 FROM cgr.dev/chainguard/wolfi-base:latest
 

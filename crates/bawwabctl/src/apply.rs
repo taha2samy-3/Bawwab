@@ -1,14 +1,14 @@
-//! `cpolc apply | rollback | status` — installing a signed policy (ADR-0014, ADR-0028).
+//! `bawwabctl apply | rollback | status` — installing a signed policy (ADR-0014, ADR-0028).
 //!
 //! apply:
 //!  1. the signed `policy.bin` must belong to the YAML profile (id, epoch, backend);
 //!  2. epoch must be higher than the installed one (same epoch + same bytes = no-op);
-//!  3. **staging**: policy + a generated openssl.cnf whose cpol section points at the
+//!  3. **staging**: policy + a generated openssl.cnf whose bawwab section points at the
 //!     staged file (`policy = …`); `openssl` subprocesses must get SHA-256 and random
-//!     bytes *from cpol* with it — otherwise nothing is changed;
+//!     bytes *from bawwab* with it — otherwise nothing is changed;
 //!  4. install: previous files kept as `*.prev`, new files written to a temp name, fsynced,
-//!     renamed (atomic per file); on EL the openssl.d drop-in + `CPOL.pmod` are written
-//!     and `update-crypto-policies --set <base>:CPOL` is run;
+//!     renamed (atomic per file); on EL the openssl.d drop-in + `BAWWAB.pmod` are written
+//!     and `update-crypto-policies --set <base>:BAWWAB` is run;
 //!  5. post-check with the *system* config; on failure everything is rolled back.
 //!
 //! `--root DIR` installs below DIR (tests, image builds); smoke/post checks and
@@ -16,15 +16,15 @@
 
 use crate::native;
 use crate::schema::{BackendName, Profile};
-use cpol_format::parse;
-use cpol_format::{Backend, SigAlg};
+use bawwab_format::parse;
+use bawwab_format::{Backend, SigAlg};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-pub const POLICY_DIR: &str = "etc/crypto-policy";
-const EL_DROPIN: &str = "etc/pki/tls/openssl.d/cpol.conf";
-const EL_PMOD: &str = "etc/crypto-policies/policies/modules/CPOL.pmod";
+pub const POLICY_DIR: &str = "etc/bawwab";
+const EL_DROPIN: &str = "etc/pki/tls/openssl.d/bawwab.conf";
+const EL_PMOD: &str = "etc/crypto-policies/policies/modules/BAWWAB.pmod";
 
 pub struct Opts<'a> {
     pub root: &'a Path,
@@ -84,7 +84,9 @@ fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let tmp = dir.join(format!(
         ".{}.tmp",
-        path.file_name().and_then(|n| n.to_str()).unwrap_or("cpol")
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("bawwab")
     ));
     let mut f = std::fs::OpenOptions::new()
         .write(true)
@@ -112,10 +114,10 @@ fn backup(p: &Path) -> Result<(), String> {
 }
 
 fn openssl() -> String {
-    std::env::var("CPOLC_OPENSSL").unwrap_or_else(|_| "openssl".into())
+    std::env::var("BAWWABCTL_OPENSSL").unwrap_or_else(|_| "openssl".into())
 }
 
-/// SHA-256 and random bytes must come from cpol under `cnf` (None = system config).
+/// SHA-256 and random bytes must come from bawwab under `cnf` (None = system config).
 fn smoke(cnf: Option<&Path>) -> Result<(), String> {
     let run = |args: &[&str]| -> Result<(), String> {
         let mut c = Command::new(openssl());
@@ -129,7 +131,7 @@ fn smoke(cnf: Option<&Path>) -> Result<(), String> {
         };
         let mut ch = c.spawn().map_err(|e| format!("{}: {e}", openssl()))?;
         if let Some(mut i) = ch.stdin.take() {
-            let _ = i.write_all(b"cpol smoke test\n");
+            let _ = i.write_all(b"bawwab smoke test\n");
         }
         let out = ch.wait_with_output().map_err(|e| e.to_string())?;
         if out.status.success() {
@@ -140,14 +142,14 @@ fn smoke(cnf: Option<&Path>) -> Result<(), String> {
                 "`openssl {}` failed:\n{}",
                 args.join(" "),
                 err.lines()
-                    .filter(|l| !l.starts_with("cpol-audit"))
+                    .filter(|l| !l.starts_with("bawwab-audit"))
                     .take(4)
                     .collect::<Vec<_>>()
                     .join("\n")
             ))
         }
     };
-    run(&["dgst", "-sha256", "-propquery", "provider=cpol"])?;
+    run(&["dgst", "-sha256", "-propquery", "provider=bawwab"])?;
     run(&["rand", "-hex", "8"])
 }
 
@@ -205,14 +207,14 @@ pub fn apply(profile: &Profile, policy_path: &str, o: &Opts) -> Result<(), Strin
     if let Some(cur) = installed(&l)? {
         if cur.epoch == pl.header.epoch.get() && cur.bytes == bytes {
             eprintln!(
-                "cpolc: profile {} epoch {} is already installed",
+                "bawwabctl: profile {} epoch {} is already installed",
                 cur.profile, cur.epoch
             );
             return Ok(());
         }
         if pl.header.epoch.get() <= cur.epoch {
             return Err(format!(
-                "installed policy is {} epoch {}; refusing epoch {} (epochs only go up — use `cpolc rollback` to return to the previous one)",
+                "installed policy is {} epoch {}; refusing epoch {} (epochs only go up — use `bawwabctl rollback` to return to the previous one)",
                 cur.profile,
                 cur.epoch,
                 pl.header.epoch.get()
@@ -241,9 +243,9 @@ pub fn apply(profile: &Profile, policy_path: &str, o: &Opts) -> Result<(), Strin
                 "smoke test with the staged policy failed — nothing installed:\n{e}"
             ));
         }
-        eprintln!("cpolc: smoke test with the staged policy passed");
+        eprintln!("bawwabctl: smoke test with the staged policy passed");
     } else if o.smoke {
-        eprintln!("cpolc: --root is not /: smoke test skipped");
+        eprintln!("bawwabctl: --root is not /: smoke test skipped");
     }
 
     // 4. install (backups first)
@@ -266,7 +268,7 @@ pub fn apply(profile: &Profile, policy_path: &str, o: &Opts) -> Result<(), Strin
         if profile.tls.is_some() {
             let (pmod, warns) = native::pmod(profile)?;
             for w in warns {
-                eprintln!("cpolc: warning: {w}");
+                eprintln!("bawwabctl: warning: {w}");
             }
             files.push((l.p(EL_PMOD), pmod.into_bytes()));
         }
@@ -303,13 +305,13 @@ pub fn apply(profile: &Profile, policy_path: &str, o: &Opts) -> Result<(), Strin
         }
     }
     eprintln!(
-        "cpolc: installed profile {} epoch {} ({})",
+        "bawwabctl: installed profile {} epoch {} ({})",
         pl.profile_id(),
         pl.header.epoch.get(),
         if l.is_el() {
-            "EL: openssl.d drop-in + crypto-policies CPOL module"
+            "EL: openssl.d drop-in + crypto-policies BAWWAB module"
         } else {
-            "point OPENSSL_CONF at etc/crypto-policy/openssl.cnf or include it"
+            "point OPENSSL_CONF at etc/bawwab/openssl.cnf or include it"
         }
     );
     Ok(())
@@ -354,7 +356,7 @@ pub fn rollback(root: &Path) -> Result<(), String> {
     }
     let to = installed(&l).unwrap_or(None);
     eprintln!(
-        "cpolc: ROLLBACK {} → {}",
+        "bawwabctl: ROLLBACK {} → {}",
         from.map_or("-".into(), |i| format!("{} epoch {}", i.profile, i.epoch)),
         to.map_or("-".into(), |i| format!("{} epoch {}", i.profile, i.epoch))
     );
@@ -376,7 +378,7 @@ pub fn status(root: &Path) -> Result<(), String> {
             println!(
                 "previous:  {}",
                 if prev(&l.policy()).exists() {
-                    "yes (cpolc rollback)"
+                    "yes (bawwabctl rollback)"
                 } else {
                     "no"
                 }
@@ -386,9 +388,9 @@ pub fn status(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// `update-crypto-policies --set <base>[:CPOL]`, keeping the admin's base policy and
+/// `update-crypto-policies --set <base>[:BAWWAB]`, keeping the admin's base policy and
 /// other modules.
-fn crypto_policies_set(with_cpol: bool) -> Result<(), String> {
+fn crypto_policies_set(with_bawwab: bool) -> Result<(), String> {
     let out = Command::new("update-crypto-policies")
         .arg("--show")
         .output()
@@ -396,13 +398,13 @@ fn crypto_policies_set(with_cpol: bool) -> Result<(), String> {
     let cur = String::from_utf8_lossy(&out.stdout).trim().to_owned();
     let mut parts: Vec<&str> = cur
         .split(':')
-        .filter(|p| *p != "CPOL" && !p.is_empty())
+        .filter(|p| *p != "BAWWAB" && !p.is_empty())
         .collect();
     if parts.is_empty() {
         parts.push("DEFAULT");
     }
-    if with_cpol {
-        parts.push("CPOL");
+    if with_bawwab {
+        parts.push("BAWWAB");
     }
     let target = parts.join(":");
     let st = Command::new("update-crypto-policies")

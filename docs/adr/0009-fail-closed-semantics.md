@@ -12,7 +12,7 @@ If the provider fails to initialise and OpenSSL silently continues, libcrypto au
 
 ## Consequences
 - A broken deploy is loud (services fail to start) instead of silently non-compliant — hence smoke tests and staged rollout are mandatory.
-- `cpolc apply` must never leave config and policy inconsistent (ordered atomic renames).
+- `bawwabctl apply` must never leave config and policy inconsistent (ordered atomic renames).
 
 ## Alternatives considered
 - Fail open with alert — rejected as default; may be offered per-profile later only with explicit regulator sign-off.
@@ -22,11 +22,11 @@ If the provider fails to initialise and OpenSSL silently continues, libcrypto au
 init returns 0 — the process starts with only `base` active. Fail-closed is still achieved,
 by a different mechanism:
 - a guard provider is always activated (`base` then, `null` since ADR-0022), so libcrypto does **not** auto-load `default`;
-- with `cpol` absent, no digest/cipher/keymgmt/RAND is available, so every crypto operation
+- with `bawwab` absent, no digest/cipher/keymgmt/RAND is available, so every crypto operation
   fails with "unsupported" (verified for corrupted, missing, world-writable and
   backend-mismatched policies).
 
 Consequences: activating the guard provider is a **security requirement**, not a convenience
-(`cpolc` must always emit it; `cpolc apply` must verify it). Tests assert that crypto
+(`bawwabctl` must always emit it; `bawwabctl apply` must verify it). Tests assert that crypto
 operations fail, not that process start-up fails. `config_diagnostics = 1` stays (it still
 surfaces other config errors).

@@ -1,4 +1,4 @@
-# cpol algorithm registry — APPEND-ONLY (ADR-0024).
+# bawwab algorithm registry — APPEND-ONLY (ADR-0024).
 # class<TAB>index<TAB>canonical:alias:...   index 0 is reserved per class.
 # Regenerate with tools/registry-sync.py; never renumber or delete a line.
 digest	1	MD5:SSL3-MD5:1.2.840.113549.2.5

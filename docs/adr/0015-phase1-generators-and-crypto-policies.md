@@ -6,7 +6,7 @@
 On RHEL/Alma, `/etc/pki/tls/openssl.cnf` includes crypto-policies output, and `update-crypto-policies` regenerates OpenSSL, GnuTLS, NSS, Java and OpenSSH backends. Writing our own `openssl.cnf` there would fight that tool and get overwritten. EL10 supports custom policies and subpolicy modules (`.pmod`, e.g. the shipped `NO-PQ`, `TEST-PQ`).
 
 ## Decision
-- On EL: `cpolc` emits a custom policy / subpolicy module (`CPOL.pmod`) for the TLS layer, plus a separate include file for provider activation, and applies via `update-crypto-policies --set DEFAULT:CPOL` (or a custom base policy).
+- On EL: `bawwabctl` emits a custom policy / subpolicy module (`BAWWAB.pmod`) for the TLS layer, plus a separate include file for provider activation, and applies via `update-crypto-policies --set DEFAULT:BAWWAB` (or a custom base policy).
 - On non-EL: emit an `openssl.cnf` include fragment, `java.security` and `sshd_config.d` drop-ins directly.
 
 ## Consequences

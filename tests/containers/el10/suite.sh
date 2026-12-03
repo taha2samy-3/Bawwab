@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # EL10 container suite: Gate 0 + profiles (default backend), Gate 0 (fips backend),
-# pkcs11 coexistence (R3), valgrind memcheck, and `cpolc apply` on the system configuration (Phase 1).
+# pkcs11 coexistence (R3), valgrind memcheck, and `bawwabctl apply` on the system configuration (Phase 1).
 ROOT=/src
 rc=0
 "$ROOT/tests/all.sh" default || rc=1

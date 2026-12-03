@@ -1,7 +1,7 @@
-# cpol-auditd — collector for cpol provider audit events (docs/architecture/audit-telemetry.md)
+# bawwab-auditd — collector for bawwab provider audit events (docs/architecture/audit-telemetry.md)
 [Unit]
-Description=cpol crypto policy audit collector
-Documentation=file:///usr/share/doc/cpol/audit-telemetry.md
+Description=bawwab crypto policy audit collector
+Documentation=file:///usr/share/doc/bawwab/audit-telemetry.md
 # Start before services that use OpenSSL so their `loaded` events are not dropped.
 DefaultDependencies=no
 After=local-fs.target
@@ -9,10 +9,10 @@ Before=sysinit.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/cpol-auditd run --socket /run/cpol/audit.sock --log /var/log/cpol/audit.log --metrics /var/lib/node_exporter/textfile/cpol.prom
-RuntimeDirectory=cpol
+ExecStart=/usr/bin/bawwab-auditd run --socket /run/bawwab/audit.sock --log /var/log/bawwab/audit.log --metrics /var/lib/node_exporter/textfile/bawwab.prom
+RuntimeDirectory=bawwab
 RuntimeDirectoryMode=0755
-LogsDirectory=cpol
+LogsDirectory=bawwab
 LogsDirectoryMode=0750
 Restart=always
 RestartSec=1

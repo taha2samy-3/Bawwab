@@ -1,9 +1,9 @@
-//! `cpol-auditd` — collector for cpol audit events (docs/architecture/audit-telemetry.md).
+//! `bawwab-auditd` — collector for bawwab audit events (docs/architecture/audit-telemetry.md).
 //!
-//!   cpol-auditd run [--socket P] [--log P] [--metrics P]
-//!   cpol-auditd verify <log>
+//!   bawwab-auditd run [--socket P] [--log P] [--metrics P]
+//!   bawwab-auditd verify <log>
 //!
-//! * Binds the datagram socket the provider sends to (`/run/cpol/audit.sock`, mode 0666:
+//! * Binds the datagram socket the provider sends to (`/run/bawwab/audit.sock`, mode 0666:
 //!   every process using OpenSSL must be able to report) with `SO_PASSCRED`, so each event
 //!   carries the **kernel-verified** sender pid/uid next to what the process claims.
 //! * Every event is printed as one JSON line on stdout (journald under systemd).
@@ -28,7 +28,7 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const SOCKET: &str = "/run/cpol/audit.sock";
+const SOCKET: &str = "/run/bawwab/audit.sock";
 const GENESIS: &str = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const MAX_DGRAM: usize = 4096;
 
@@ -56,12 +56,12 @@ fn main() -> ExitCode {
         Some("verify") if args.len() == 2 => verify(Path::new(&args[1])).map(|n| {
             println!("{}: hash chain OK ({n} records)", args[1]);
         }),
-        _ => Err("usage:\n  cpol-auditd run [--socket P] [--log P] [--metrics P]\n  cpol-auditd verify <log>".into()),
+        _ => Err("usage:\n  bawwab-auditd run [--socket P] [--log P] [--metrics P]\n  bawwab-auditd verify <log>".into()),
     };
     match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cpol-auditd: {e}");
+            eprintln!("bawwab-auditd: {e}");
             ExitCode::FAILURE
         }
     }
@@ -108,7 +108,7 @@ impl Chain {
                     Some(l) => {
                         let v: Value = serde_json::from_str(&l).map_err(|e| {
                             format!(
-                                "{}: last record unreadable ({e}) — run `cpol-auditd verify`",
+                                "{}: last record unreadable ({e}) — run `bawwab-auditd verify`",
                                 path.display()
                             )
                         })?;
@@ -211,11 +211,11 @@ impl Metrics {
 
     fn write(&self, path: &Path) -> std::io::Result<()> {
         let mut out = String::from(
-            "# HELP cpol_events_total Audit events received from cpol providers.\n# TYPE cpol_events_total counter\n",
+            "# HELP bawwab_events_total Audit events received from bawwab providers.\n# TYPE bawwab_events_total counter\n",
         );
         for ((p, d, o, a), n) in &self.events {
             out += &format!(
-                "cpol_events_total{{profile=\"{}\",decision=\"{}\",op=\"{}\",alg=\"{}\"}} {n}\n",
+                "bawwab_events_total{{profile=\"{}\",decision=\"{}\",op=\"{}\",alg=\"{}\"}} {n}\n",
                 label(p),
                 label(d),
                 label(o),
@@ -223,11 +223,11 @@ impl Metrics {
             );
         }
         out += &format!(
-            "# HELP cpol_events_malformed_total Datagrams that were not cpol events.\n# TYPE cpol_events_malformed_total counter\ncpol_events_malformed_total {}\n",
+            "# HELP bawwab_events_malformed_total Datagrams that were not bawwab events.\n# TYPE bawwab_events_malformed_total counter\nbawwab_events_malformed_total {}\n",
             self.malformed
         );
         out += &format!(
-            "# HELP cpol_events_pid_mismatch_total Events whose claimed pid differs from the kernel-verified sender.\n# TYPE cpol_events_pid_mismatch_total counter\ncpol_events_pid_mismatch_total {}\n",
+            "# HELP bawwab_events_pid_mismatch_total Events whose claimed pid differs from the kernel-verified sender.\n# TYPE bawwab_events_pid_mismatch_total counter\nbawwab_events_pid_mismatch_total {}\n",
             self.pid_mismatch
         );
         let tmp = path.with_extension("tmp");
@@ -331,7 +331,7 @@ fn run(
     }
     let mut chain = log.as_deref().map(Chain::open).transpose()?;
     let sock = bind(sock_path)?;
-    eprintln!("cpol-auditd: listening on {}", sock_path.display());
+    eprintln!("bawwab-auditd: listening on {}", sock_path.display());
     let mut metrics = Metrics::default();
     let mut last_flush = Instant::now();
     let mut buf = vec![0u8; MAX_DGRAM];
@@ -378,7 +378,7 @@ fn run(
     }
     flush(&mut chain, &metrics, metrics_path.as_deref());
     let _ = std::fs::remove_file(sock_path);
-    eprintln!("cpol-auditd: stopped");
+    eprintln!("bawwab-auditd: stopped");
     Ok(())
 }
 
@@ -389,7 +389,7 @@ fn flush(chain: &mut Option<Chain>, m: &Metrics, metrics_path: Option<&Path>) {
     if let Some(p) = metrics_path
         && let Err(e) = m.write(p)
     {
-        eprintln!("cpol-auditd: metrics {}: {e}", p.display());
+        eprintln!("bawwab-auditd: metrics {}: {e}", p.display());
     }
 }
 
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn chain_roundtrip_and_tamper() {
-        let dir = std::env::temp_dir().join(format!("cpol-auditd-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bawwab-auditd-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let p = dir.join("a.log");
         let _ = std::fs::remove_file(&p);

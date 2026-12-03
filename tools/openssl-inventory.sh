@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dump every algorithm the local OpenSSL serves, one line per implementation:
 #   <class>\t<provider>\t<name1:name2:...>
-# Used to (re)generate and verify the cpol registry against real OpenSSL builds
+# Used to (re)generate and verify the bawwab registry against real OpenSSL builds
 # (ADR-0024). Run on every supported OpenSSL version; output is diffed in CI.
 set -euo pipefail
 export OPENSSL_CONF=/dev/null

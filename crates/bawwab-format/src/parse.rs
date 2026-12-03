@@ -1,4 +1,4 @@
-//! Parsing and verification (policy-format.md §5). Shared by the provider and `cpolc`.
+//! Parsing and verification (policy-format.md §5). Shared by the provider and `bawwabctl`.
 //!
 //! Order matters: only fixed-offset framing is read before the signature is checked;
 //! semantic fields are interpreted only after a valid signature.
@@ -34,7 +34,7 @@ impl core::fmt::Display for Error {
         match self {
             Self::TooShort => f.write_str("policy file too short"),
             Self::TooLong => f.write_str("policy file too long"),
-            Self::BadMagic => f.write_str("bad magic (not a CPOL file)"),
+            Self::BadMagic => f.write_str("bad magic (not a BAWWAB file)"),
             Self::UnsupportedVersion(v) => write!(f, "unsupported format version {v}"),
             Self::BadHeaderLen => f.write_str("bad header length"),
             Self::BadPayloadLen => f.write_str("bad payload length"),
@@ -148,7 +148,7 @@ impl<'a> Unverified<'a> {
         Ok(self.payload)
     }
 
-    /// For `cpolc inspect`: look at the payload without authenticating it.
+    /// For `bawwabctl inspect`: look at the payload without authenticating it.
     pub fn payload_unauthenticated(&self) -> &'a Payload {
         self.payload
     }

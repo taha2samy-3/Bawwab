@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ADR-0018 / ADR-0025: a shipped libcpol_provider.so must have no dev/test hooks and must
+# ADR-0018 / ADR-0025: a shipped libbawwab_provider.so must have no dev/test hooks and must
 # not trust the TEST-ONLY policy-signing key.
-#   tools/check-release-so.sh <libcpol_provider.so>
+#   tools/check-release-so.sh <libbawwab_provider.so>
 set -u
-SO=${1:?usage: check-release-so.sh <libcpol_provider.so>}
+SO=${1:?usage: check-release-so.sh <libbawwab_provider.so>}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 rc=0
-for s in CPOL_TEST_POLICY_PATH CPOL_TEST_AUDIT_SOCKET cpol-audit:; do
+for s in BAWWAB_TEST_POLICY_PATH BAWWAB_TEST_AUDIT_SOCKET bawwab-audit:; do
   if strings -a "$SO" | grep -qF "$s"; then echo "FAIL  $SO contains dev/test hook marker '$s'"; rc=1; fi
 done
 # The TEST-ONLY anchor is a 97-byte uncompressed P-384 point.

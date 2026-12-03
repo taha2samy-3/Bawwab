@@ -20,13 +20,13 @@ enforce.
 
 Two planes, deliberately separated (ADR-0003):
 
-- **Control plane (build / deploy time)** — `cpolc`, a Rust CLI. Reads YAML profiles from
+- **Control plane (build / deploy time)** — `bawwabctl`, a Rust CLI. Reads YAML profiles from
   Git, validates them (schema + cross-layer consistency), emits:
   - `policy.bin` — flat, fixed-layout, signed (ADR-0007, ADR-0008)
   - `openssl.cnf` fragment — libssl settings + provider activation (ADR-0009)
   - `java.security`, `sshd_config.d/*.conf` — optional generators
   - on EL hosts: a `crypto-policies` subpolicy module instead of a raw `openssl.cnf` (ADR-0015)
-- **Data plane (runtime)** — `libcpol_provider.so`, a Rust `cdylib` OpenSSL 3 provider.
+- **Data plane (runtime)** — `libbawwab_provider.so`, a Rust `cdylib` OpenSSL 3 provider.
   At `OSSL_provider_init` it reads and verifies `policy.bin` (no parser, no YAML),
   creates a **private inner `OSSL_LIB_CTX`** (ADR-0004) that loads the real backend
   (`fips` or `default`, ADR-0006), and re-exports a **filtered** set of the backend's
@@ -39,12 +39,12 @@ Two planes, deliberately separated (ADR-0003):
 
 | Component | Crate | Kind | Runs where |
 |---|---|---|---|
-| Policy format | `cpol-format` | `no_std` lib | Linked into compiler *and* provider |
-| Compiler | `cpolc` | bin | CI / config-management host, deploy agent |
-| Provider | `cpol-provider` | `cdylib` | Inside every OpenSSL-linked process |
-| OpenSSL FFI | `cpol-ossl-sys` | lib (bindgen) | Provider only |
-| Audit collector | `cpol-auditd` | bin (systemd) | Each host |
-| Test harness | `cpol-testkit` | lib + tests | CI |
+| Policy format | `bawwab-format` | `no_std` lib | Linked into compiler *and* provider |
+| Compiler | `bawwabctl` | bin | CI / config-management host, deploy agent |
+| Provider | `bawwab-provider` | `cdylib` | Inside every OpenSSL-linked process |
+| OpenSSL FFI | `bawwab-ossl-sys` | lib (bindgen) | Provider only |
+| Audit collector | `bawwab-auditd` | bin (systemd) | Each host |
+| Test harness | `bawwab-testkit` | lib + tests | CI |
 
 Details: [repo-layout.md](repo-layout.md).
 

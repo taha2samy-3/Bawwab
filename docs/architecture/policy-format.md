@@ -4,11 +4,11 @@
 > 11 × 64 B packed 2-bit mode tables (one per operation class, indexed by registry
 > `(class, idx)`) · rsa 4×48 · ec 4×48 · pbkdf2 48 · hmac 16 · audit 16 · `TlsRule` 80 ·
 > reserved 48. Header `min_openssl` = `major<<4 | minor`. Registry: append-only
-> `crates/cpol-format/registry/algorithms.tsv`. The reference layout is
-> `crates/cpol-format/src/layout.rs` (+ golden test). v1 below is kept for history; the
+> `crates/bawwab-format/registry/algorithms.tsv`. The reference layout is
+> `crates/bawwab-format/src/layout.rs` (+ golden test). v1 below is kept for history; the
 > framing, trailer, signing and verification order (§5) are unchanged.
 
-Normative spec. The Rust types in `cpol-format` are the reference implementation;
+Normative spec. The Rust types in `bawwab-format` are the reference implementation;
 golden files in `tests/golden/` pin the byte layout.
 
 ## 1. Design rules (ADR-0008)
@@ -49,7 +49,7 @@ Total file size = `payload_len + 8 + sig_len`. Loader rejects files larger than 
 
 | Off | Type | Field | Notes |
 |---|---|---|---|
-| 0 | `[u8;4]` | `magic` | `b"CPOL"` |
+| 0 | `[u8;4]` | `magic` | `b"BWAB"` |
 | 4 | U16 | `format_version` | `1` |
 | 6 | U16 | `header_len` | `96` |
 | 8 | U32 | `payload_len` | `864` in v1; signed region |
@@ -110,7 +110,7 @@ AuditConfig: enabled u8 | reserved u8 | dedup_window_sec U16 | max_events_per_mi
 ```
 
 Audit socket path is **not** in the policy; it is a compile-time constant like the
-policy path (`/run/cpol/audit.sock`) — fewer knobs an attacker can point elsewhere.
+policy path (`/run/bawwab/audit.sock`) — fewer knobs an attacker can point elsewhere.
 
 ### 3.7 Signature trailer
 
@@ -126,7 +126,7 @@ It is not a negotiation; it exists so mismatches give a clear error.
 
 ## 4. Algorithm registry
 
-`cpol-format/src/registry.rs` — the single table that both sides use:
+`bawwab-format/src/registry.rs` — the single table that both sides use:
 
 ```rust
 pub struct AlgDef {
@@ -144,7 +144,7 @@ Provider matching: for each `OSSL_ALGORITHM` the inner backend returns, split it
 event, so new OpenSSL releases can't silently add algorithms to an allow-by-default
 policy.
 
-## 5. Verification order (shared by provider and `cpolc apply`)
+## 5. Verification order (shared by provider and `bawwabctl apply`)
 
 1. `size ≥ 872`, `size ≤ 8192`.
 2. `magic`, `format_version == 1`, `header_len == 96`, `payload_len == 864`.

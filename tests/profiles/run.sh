@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Run real OpenSSL operations through cpol under a compliance profile.
+# Run real OpenSSL operations through bawwab under a compliance profile.
 #   tests/profiles/run.sh profiles/<name>.yaml
 #
-# Expected results are derived from the *compiled* policy (`cpolc inspect`), so the same
+# Expected results are derived from the *compiled* policy (`bawwabctl inspect`), so the same
 # script checks every profile: a rule in `enforce` that the operation violates must make
 # it fail; in `audit` it must succeed AND emit an audit event; otherwise it must succeed.
-# SKIP = the OpenSSL build itself (without cpol) refuses or lacks the operation.
+# SKIP = the OpenSSL build itself (without bawwab) refuses or lacks the operation.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 PROFILE=$1; NAME=$(basename "$PROFILE" .yaml)
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 TARGET=${CARGO_TARGET_DIR:-$ROOT/target}
-export CPOL_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
-cargo build -q --manifest-path "$ROOT/Cargo.toml" -p cpol-provider --features dev -p cpolc || exit 1
-CPOLC="$TARGET/debug/cpolc"
-"$CPOLC" build "$PROFILE" --out "$WORK/policy.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-policy-signing.pem" 2>/dev/null || exit 1
-INSPECT=$("$CPOLC" inspect "$WORK/policy.bin")
+export BAWWAB_TRUST_ANCHORS="$ROOT/tests/keys/TEST-ONLY-anchors.hex"
+cargo build -q --manifest-path "$ROOT/Cargo.toml" -p bawwab-provider --features dev -p bawwabctl || exit 1
+BAWWABCTL="$TARGET/debug/bawwabctl"
+"$BAWWABCTL" build "$PROFILE" --out "$WORK/policy.bin" --sign-key "$ROOT/tests/keys/TEST-ONLY-policy-signing.pem" 2>/dev/null || exit 1
+INSPECT=$("$BAWWABCTL" inspect "$WORK/policy.bin")
 BACKEND=$(sed -n 's/^backend: *\([a-z]*\).*/\1/p' "$PROFILE")
 
-# ---- material created WITHOUT cpol (weak keys the policy must not let us use)
+# ---- material created WITHOUT bawwab (weak keys the policy must not let us use)
 plain() { OPENSSL_CONF=/dev/null "$@" >/dev/null 2>&1; }
 plain openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$WORK/r2048.pem"
 plain openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1024 -out "$WORK/r1024.pem"
@@ -30,15 +30,15 @@ plain openssl pkey -in "$WORK/r1024.pem" -pubout -out "$WORK/r1024.pub"
 plain openssl pkey -in "$WORK/k1.pem" -aes-256-cbc -passout pass:x -out "$WORK/weakenc.pem"   # encoder default: 2048 iter
 host_refuses() { ! OPENSSL_CONF=/dev/null "$@" >/dev/null 2>&1; }
 
-# The openssl.cnf is the one `cpolc gen openssl-cnf` produces for this profile (provider
+# The openssl.cnf is the one `bawwabctl gen openssl-cnf` produces for this profile (provider
 # activation, guard, default properties and the libssl TLS section), so the generator is
-# tested on every platform; the dev build reads the policy from CPOL_TEST_POLICY_PATH.
-CPOL_MODULE="$TARGET/debug/libcpol_provider.so"
-"$CPOLC" gen openssl-cnf "$PROFILE" --module "$CPOL_MODULE" > "$WORK/openssl.cnf" 2>/dev/null || { echo "cpolc gen failed"; exit 1; }
-export OPENSSL_CONF="$WORK/openssl.cnf" CPOL_MODULE
-export CPOL_BACKEND="$BACKEND" CPOL_TEST_POLICY_PATH="$WORK/policy.bin"
-export CPOL_GUARD=$([ "$BACKEND" = fips ] && echo base || echo null)
-export CPOL_PROPS=$([ "$BACKEND" = fips ] && echo "fips=yes,?provider=cpol" || echo "?provider=cpol")
+# tested on every platform; the dev build reads the policy from BAWWAB_TEST_POLICY_PATH.
+BAWWAB_MODULE="$TARGET/debug/libbawwab_provider.so"
+"$BAWWABCTL" gen openssl-cnf "$PROFILE" --module "$BAWWAB_MODULE" > "$WORK/openssl.cnf" 2>/dev/null || { echo "bawwabctl gen failed"; exit 1; }
+export OPENSSL_CONF="$WORK/openssl.cnf" BAWWAB_MODULE
+export BAWWAB_BACKEND="$BACKEND" BAWWAB_TEST_POLICY_PATH="$WORK/policy.bin"
+export BAWWAB_GUARD=$([ "$BACKEND" = fips ] && echo base || echo null)
+export BAWWAB_PROPS=$([ "$BACKEND" = fips ] && echo "fips=yes,?provider=bawwab" || echo "?provider=bawwab")
 
 # ---- policy introspection
 line()   { echo "$INSPECT" | grep -E "^$1[ :]" | head -1; }
@@ -48,7 +48,7 @@ listed() { line "$1" | grep -qw -- "$2"; }
 
 pass=0 fail=0 skip=0
 run() { "$@" >"$WORK/out" 2>&1; }
-show() { sed 's/^/      /' "$WORK/out" | grep -v '^      cpol-audit' | head -4; }
+show() { sed 's/^/      /' "$WORK/out" | grep -v '^      bawwab-audit' | head -4; }
 expect() { # expect ok|fail "desc" cmd...
   local want=$1 desc=$2; shift 2; run "$@"; local rc=$?
   if { [ $want = ok ] && [ $rc = 0 ]; } || { [ $want = fail ] && [ $rc != 0 ]; }; then
@@ -130,19 +130,19 @@ plain openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp256k1 -out "$
 rule_case ec.keyexch 1 "ECDH secp256k1 derive" openssl pkeyutl -derive -inkey "$WORK/k1.pem" -peerkey "$WORK/k1b.pub" -out "$WORK/z"
 
 # ---- certificates / PEM
-expect ok   "RSA-3072 self-signed cert (PSS)"  openssl req -x509 -new -key "$WORK/r3072.pem" -sigopt rsa_padding_mode:pss -subj /CN=cpol -days 1 -out "$WORK/rc.pem"
-expect ok   "ECDSA P-384 self-signed cert"     openssl req -x509 -new -key "$WORK/ec.pem" -subj /CN=cpol -days 1 -sha384 -out "$WORK/ec.crt"
-expect ok   "ML-DSA-65 self-signed cert"       openssl req -x509 -new -key "$WORK/mldsa.pem" -subj /CN=cpol -days 1 -out "$WORK/ml.crt"
+expect ok   "RSA-3072 self-signed cert (PSS)"  openssl req -x509 -new -key "$WORK/r3072.pem" -sigopt rsa_padding_mode:pss -subj /CN=bawwab -days 1 -out "$WORK/rc.pem"
+expect ok   "ECDSA P-384 self-signed cert"     openssl req -x509 -new -key "$WORK/ec.pem" -subj /CN=bawwab -days 1 -sha384 -out "$WORK/ec.crt"
+expect ok   "ML-DSA-65 self-signed cert"       openssl req -x509 -new -key "$WORK/mldsa.pem" -subj /CN=bawwab -days 1 -out "$WORK/ml.crt"
 expect ok   "PKCS#8 encrypted key (600000 iter)" openssl pkcs8 -topk8 -in "$WORK/r3072.pem" -v2 aes-256-cbc -iter 600000 -passout pass:x -out "$WORK/enc.pem"
 expect ok   "encrypted PEM read back"          openssl pkey -in "$WORK/enc.pem" -passin pass:x -noout
 # R17: the PBKDF2 inside the backend's PKCS#8 encoder / decoder (2048 iterations) is
-# fetched from cpol's inner libctx and policed by `cpol-inner`.
+# fetched from bawwab's inner libctx and policed by `bawwab-inner`.
 W17=$([ -n "$ITER" ] && lt 2048 "$ITER" && echo 1 || echo 0)
 rule_case pbkdf2 "$W17" "key encrypted by the PEM encoder (2048 iter, inner PBKDF2)" openssl pkey -in "$WORK/r3072.pem" -aes-256-cbc -passout pass:x -out "$WORK/enc2.pem"
 rule_case pbkdf2 "$W17" "read 2048-iter encrypted key (inner PBKDF2)" openssl pkey -in "$WORK/weakenc.pem" -passin pass:x -noout
 
 # ---- TLS (groups filtered by the provider when tls mode is enforce)
-PORT=${CPOL_TLS_PORT:-44331}; HEX=$(printf '%04X' $PORT)
+PORT=${BAWWAB_TLS_PORT:-44331}; HEX=$(printf '%04X' $PORT)
 tls() { # tls ok|fail <desc> <server args> <client args>
   local want=$1 desc=$2 sargs=$3 cargs=$4
   openssl s_server -accept $PORT -naccept 1 $sargs -quiet >"$WORK/srv" 2>&1 & local s=$!

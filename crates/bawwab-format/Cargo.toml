@@ -1,6 +1,6 @@
 [package]
-name = "cpol-format"
-description = "policy.bin layout, algorithm registry and rule evaluation (shared by cpolc and the provider)"
+name = "bawwab-format"
+description = "policy.bin layout, algorithm registry and rule evaluation (shared by bawwabctl and the provider)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

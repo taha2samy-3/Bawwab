@@ -12,17 +12,17 @@ rc=0
 for v in $LINES; do
   if [ "$v" = el10 ]; then
     echo "################ AlmaLinux 10 (system OpenSSL, fips.so, pkcs11) ################"
-    "$RT" build -q -t cpol-test:el10 "$ROOT/tests/containers/el10" >/dev/null || { echo "image build failed"; rc=1; continue; }
-    "$RT" run --rm -v "$ROOT:/src:ro,z" -v "cpol-build-el10:/build" cpol-test:el10 || rc=1
+    "$RT" build -q -t bawwab-test:el10 "$ROOT/tests/containers/el10" >/dev/null || { echo "image build failed"; rc=1; continue; }
+    "$RT" run --rm -v "$ROOT:/src:ro,z" -v "bawwab-build-el10:/build" bawwab-test:el10 || rc=1
     continue
   fi
-  img="cpol-test:wolfi-openssl-$v"
+  img="bawwab-test:wolfi-openssl-$v"
   echo "################ Wolfi + OpenSSL $v ################"
   "$RT" build -q --build-arg "OPENSSL=openssl-$v" -t "$img" "$ROOT/tests/containers/wolfi" >/dev/null || { echo "image build failed"; rc=1; continue; }
   # :ro source, separate named volumes per line for target/ and the cargo registry cache.
   "$RT" run --rm \
     -v "$ROOT:/src:ro,z" \
-    -v "cpol-build-$v:/build" \
+    -v "bawwab-build-$v:/build" \
     "$img" default || rc=1
 done
 exit $rc

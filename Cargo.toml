@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/cpol-format", "crates/cpol-ossl-sys", "crates/cpol-provider", "crates/cpolc", "crates/cpol-auditd"]
+members = ["crates/bawwab-format", "crates/bawwab-ossl-sys", "crates/bawwab-provider", "crates/bawwabctl", "crates/bawwab-auditd"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,8 +12,8 @@ license = "UNLICENSED"
 [workspace.dependencies]
 zerocopy = { version = "0.8", features = ["derive"] }
 libc = "0.2"
-cpol-format = { path = "crates/cpol-format" }
-cpol-ossl-sys = { path = "crates/cpol-ossl-sys" }
+bawwab-format = { path = "crates/bawwab-format" }
+bawwab-ossl-sys = { path = "crates/bawwab-ossl-sys" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
