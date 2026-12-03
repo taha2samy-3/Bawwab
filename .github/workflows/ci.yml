@@ -3,7 +3,6 @@ name: ci
 on: [push, pull_request]
 env:
   CARGO_TERM_COLOR: always
-  BAWWAB_TRUST_ANCHORS: ${{ github.workspace }}/tests/keys/TEST-ONLY-anchors.hex
 jobs:
   # Build jobs run on EL10: the provider needs OpenSSL >= 3.5 headers (ADR-0012);
   # ubuntu-24.04 ships 3.0, which lacks e.g. OSSL_CAPABILITY_TLS_SIGALG_*.
@@ -13,6 +12,8 @@ jobs:
     steps:
       - run: dnf -y -q install gcc openssl-devel pkgconf-pkg-config git binutils
       - uses: actions/checkout@v4
+      # TEST anchor for dev builds; $GITHUB_WORKSPACE is the path inside the container.
+      - run: echo "BAWWAB_TRUST_ANCHORS=$GITHUB_WORKSPACE/tests/keys/TEST-ONLY-anchors.hex" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }
       - run: cargo fmt --all --check
@@ -24,6 +25,8 @@ jobs:
     steps:
       - run: dnf -y -q install gcc openssl-devel pkgconf-pkg-config git binutils
       - uses: actions/checkout@v4
+      # TEST anchor for dev builds; $GITHUB_WORKSPACE is the path inside the container.
+      - run: echo "BAWWAB_TRUST_ANCHORS=$GITHUB_WORKSPACE/tests/keys/TEST-ONLY-anchors.hex" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       # A real release embeds the production anchor; the job proves that a build without
       # dev features and without the TEST anchor passes the check (and that the check
