@@ -22,6 +22,7 @@ that an OpenSSL 3 *policy provider* enforces inside every process at runtime.
 | 8 | [architecture/compliance-mapping.md](architecture/compliance-mapping.md) | How rules map to regulator controls (and what is still unverified) |
 | 9 | [architecture/roadmap.md](architecture/roadmap.md) | Phases, exit gates, Go/No-Go |
 | 10 | [architecture/risks-and-open-questions.md](architecture/risks-and-open-questions.md) | Things the PoC must prove or disprove |
+| — | [java/plan.md](java/plan.md) | Java (8 → latest): `bawwabctl gen java` + `bawwab-agent.jar` (proposed) |
 | — | [PROGRESS.md](PROGRESS.md) | **Where we are**: full project tree with status, Gate 0 results |
 
 ## Architecture Decision Records

@@ -33,3 +33,5 @@ All ADRs below are **Proposed** until Gate 0 (PoC) evidence confirms or changes 
 | [0026](0026-operation-checks-side-table.md) | Operation-time checks with a ctx side table (T1, EC, PBKDF2, HMAC, audit) | Accepted |
 | [0027](0027-inner-police-fips-props-pkcs11.md) | `bawwab-inner` (backend-internal PBKDF2), `fips=yes` props, pkcs11 digest block | Accepted |
 | [0028](0028-phase1-apply-generators-auditd.md) | Phase 1: `bawwabctl gen`/`apply`/`rollback`, staging smoke test, `bawwab-auditd` | Accepted |
+| [0029](0029-rename-bawwab-and-ci-on-el10.md) | Rename to Bawwab; CI build jobs on EL10 (OpenSSL 3.5 headers) | Accepted |
+| [0030](0030-java-generator-and-agent.md) | Java: `bawwabctl gen java` + `bawwab-agent.jar` (Java 8 → latest), not a JCA provider | Proposed |

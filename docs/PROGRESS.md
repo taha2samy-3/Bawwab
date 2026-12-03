@@ -50,6 +50,7 @@ event dedup (~10 %).
 - ⬜ R15 full fix (`bawwab-codec` provider identity) once a FIPS ≥ 3.6 module is available to test
 - ⬜ Application matrix (nginx, sshd, python, curl, libpq, haproxy), fuzzing (loader, parser, auditd), RPM packaging, break-glass
 - ⬜ Business check: inventory of OpenSSL-3-dynamic workloads (R10)
+- ⬜ Java 8 → latest: `bawwabctl gen java` / `check java` + `bawwab-agent.jar` — plan in [java/plan.md](java/plan.md), ADR-0030 (Proposed)
 - ⬜ Kryoptic variant of `pkcs11.sh` (EPEL `kryoptic`; no SoftHSM re-entry loop). Upstream pkcs11-provider#845 was closed won't-fix, so the digest block stays mandatory (ADR-0027 addendum)
 
 ## 2. Full project tree (current ✅/🟡 + planned ⬜)
